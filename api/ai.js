@@ -17,13 +17,32 @@ export default async function handler(req, res) {
     return res.status(500).json({ code: "server_config", message: "Server belum diatur: isi ANTHROPIC_API_KEY." });
   }
 
-  const prompt = req.body?.prompt;
-  if (typeof prompt !== "string" || !prompt.trim()) {
+  // Bentuk permintaan: { prompt } atau { messages:[{role,content}] } ; effort opsional "low".
+  const body = req.body || {};
+  let messages;
+  if (Array.isArray(body.messages)) {
+    messages = [];
+    for (const m of body.messages) {
+      const role = m?.role === "assistant" ? "assistant" : "user";
+      const content = typeof m?.content === "string" ? m.content : "";
+      if (!content.trim()) continue;
+      const last = messages.at(-1);
+      if (last && last.role === role) last.content += "\n\n" + content; // gabung giliran beruntun
+      else messages.push({ role, content });
+    }
+    while (messages.length && messages[0].role !== "user") messages.shift();
+    if (!messages.length || messages.at(-1).role !== "user") {
+      return res.status(400).json({ code: "invalid_request", message: "Percakapan harus diawali dan diakhiri pesan pengguna." });
+    }
+  } else if (typeof body.prompt === "string" && body.prompt.trim()) {
+    messages = [{ role: "user", content: body.prompt }];
+  } else {
     return res.status(400).json({ code: "invalid_request", message: "Prompt kosong." });
   }
-  if (prompt.length > MAX_PROMPT) {
+  if (messages.reduce((n, m) => n + m.content.length, 0) > MAX_PROMPT) {
     return res.status(413).json({ code: "prompt_too_large", message: "Data perkara terlalu panjang." });
   }
+  const effort = body.effort === "low" ? "low" : "medium";
 
   try {
     client ??= new Anthropic();
@@ -31,10 +50,10 @@ export default async function handler(req, res) {
       model: "claude-opus-5-5",
       max_tokens: 32000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
+      output_config: { effort },
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      messages: [{ role: "user", content: prompt }],
+      messages,
     });
     const msg = await stream.finalMessage();
     if (msg.stop_reason === "refusal") {

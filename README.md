@@ -3,8 +3,10 @@
 Web untuk memimpin gelar perkara dalam satu layar bersama:
 
 - **Ikhtisar kasus**: identitas perkara, para pihak, kronologi, saksi dan barang bukti.
-- **Pasal disangkakan**: pustaka pasal ringkas (KUHP lama + padanan UU 1/2023, UU Narkotika, PKDRT, LLAJ, Tipikor), pasal manual, saran pasal dari AI, dan penilaian tiap unsur (terpenuhi / perlu pendalaman / belum terpenuhi).
-- **Rekomendasi AI**: langkah penyidikan berurutan beserta dasar hukum, penilaian unsur, kecukupan alat bukti, opsi keputusan dan risiko, serta kotak tanya-jawab.
+- **Pustaka KUHP & KUHAP**: naskah lengkap KUHP baru (UU 1/2023 jo. UU 1/2026, 625 pasal), KUHP lama (WvS, 588 pasal) dan KUHAP baru (UU 20/2025, 369 pasal), bisa dicari per kata atau nomor pasal dan ditambahkan ke pasal disangkakan.
+- **Pasal disangkakan**: saran pasal dari AI yang dipilih dari naskah pustaka (bukan dari ingatan AI), tombol **Uraikan unsur** untuk memecah pasal menjadi unsur, dan penilaian tiap unsur (terpenuhi / perlu pendalaman / belum terpenuhi).
+- **Rekomendasi AI**: langkah penyidikan berurutan dengan dasar hukum KUHAP 2025, penilaian unsur, kecukupan alat bukti, opsi keputusan dan risiko.
+- **Asisten AI rapat**: panel percakapan yang ikut "hadir" dalam gelar. Peserta bertanya tentang perkara yang sedang dibuka (atau memakai pertanyaan cepat: analisa kasus, langkah berikutnya, kelemahan pembuktian, dsb.). Jawaban bisa dimasukkan ke notulen sebagai pendapat "Asisten AI", dan percakapan ikut tersimpan di riwayat gelar.
 - **Notulen & keputusan**: peserta, pendapat peserta, keputusan gelar dan rencana tindak lanjut.
 - **Riwayat gelar**: setiap hasil gelar tersimpan; tombol **Gelar ulang** membuka sesi baru dengan data gelar sebelumnya.
 - **Mode layar ruangan**: tampilan layar penuh berhuruf besar untuk proyektor.
@@ -42,5 +44,7 @@ Model yang dipakai: Claude Opus 5.5 (`claude-opus-5-5`), dengan *fallback* otoma
 ## Catatan
 
 - Rekomendasi AI adalah bahan pertimbangan; keputusan tetap pada forum gelar dan penyidik.
-- Pustaka pasal adalah rujukan cepat. KUHP UU 1/2023 berlaku sejak 2 Januari 2026 — tentukan aturan yang berlaku menurut waktu kejadian dan cocokkan selalu dengan naskah resmi.
+- Pustaka pasal adalah transkripsi tidak resmi; cocokkan selalu dengan naskah resmi (peraturan.bpk.go.id). KUHP UU 1/2023 dan KUHAP UU 20/2025 berlaku sejak 2 Januari 2026 — tentukan aturan yang berlaku menurut waktu kejadian. Bila tempus sebelum 2026, AI juga memakai KUHP lama.
+- Naskah 14 pasal KUHP lama tidak tersedia di sumber (143, 371, 406–412, 486–488, 499, 535). KUHAP lama (UU 8/1981) dan undang-undang di luar KUHP (Narkotika, Tipikor, ITE, dll.) belum dimuat.
+- Sumber data: [banding-kuhp](https://github.com/banding-kuhp/banding-kuhp) (MIT) untuk KUHP baru dan lama; [kuhap_kuhp](https://github.com/bangaiptop/kuhap_kuhp) (CC0, dari PDF resmi UU 20/2025) untuk KUHAP. Bangun ulang dengan `python3 tools/bangun_data.py <folder banding-kuhp> <folder kuhap_kuhp>`.
 - Data penyidikan bersifat sensitif; jangan simpan data perkara nyata di repositori publik.

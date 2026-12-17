@@ -101,6 +101,20 @@ th{font-size:13px;color:var(--mute)}
 dialog{border:0;border-radius:10px;padding:20px;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#000a}
 dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#asis{position:fixed;top:64px;right:0;bottom:0;width:min(440px,100%);background:var(--card);border-left:3px solid var(--red);z-index:6;display:flex;flex-direction:column;box-shadow:-8px 0 24px #0002}
+#asis[hidden]{display:none}
+#asis .hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#asis .hd h2{font-size:18px;flex:1}
+#asLog{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:15px;line-height:1.5}
+.msg.u{background:var(--bg);align-self:flex-end;max-width:88%}
+.msg.a{border:1px solid var(--line);border-left:4px solid var(--red)}
+.msg small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.msg .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.msg .act button{min-height:34px;font-size:13px;padding:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0}.chips button{min-height:36px;font-size:13px;padding:0 10px;font-weight:500}
+.asf{display:flex;gap:8px;padding:10px 14px 14px}.asf textarea{min-height:44px;height:44px;resize:none}
+@media(min-width:1180px){body.asis-on .wrap{margin-right:440px}}
+body.present .msg{font-size:18px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.on{opacity:1}
 body.present aside{display:none}
@@ -130,6 +144,7 @@ body.present input,body.present textarea,body.present select{font-size:18px}
  <span class="sp"></span>
  <span id="save">Memuat data…</span>
  <button id="bSave" class="p" disabled>Simpan</button>
+ <button id="bAsis">Asisten AI rapat</button>
  <button id="bAiSet" hidden>Pengaturan server</button>
  <button id="bPresent">Mode layar ruangan</button>
 </header>
@@ -143,34 +158,34 @@ body.present input,body.present textarea,body.present select{font-size:18px}
  <main id="main"></main>
 </div>
 <dialog id="dlg"><p id="dlgT"></p><div class="act"><button id="dlgN">Batal</button><button id="dlgY" class="p">Ya</button></div></dialog>
+<section id="asis" hidden aria-label="Asisten AI rapat"><div class="hd"><h2>Asisten AI rapat</h2><button class="g" id="asClr" title="Mulai percakapan baru">Bersihkan</button><button class="g" id="asX" aria-label="Tutup">✕</button></div>
+ <div id="asLog" aria-live="polite"></div>
+ <div class="chips" id="asChips"></div>
+ <form class="asf" id="asForm"><textarea id="asIn" placeholder="Tanyakan sesuatu tentang kasus ini…" aria-label="Pertanyaan untuk asisten AI"></textarea><button class="p" id="asGo">Kirim</button></form></section>
 <div id="toast" role="status"></div>
 <script>
 {
-const LIB=[
-{kode:"Pasal 362 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian",baru:"Pasal 476 UU 1/2023",ancaman:"Penjara paling lama 5 tahun",unsur:["Barang siapa","Mengambil suatu barang","Yang seluruhnya atau sebagian milik orang lain","Dengan maksud untuk dimiliki secara melawan hukum"]},
-{kode:"Pasal 363 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian dengan pemberatan",baru:"Pasal 477 UU 1/2023",ancaman:"Penjara paling lama 7 tahun (9 tahun untuk keadaan tertentu)",unsur:["Unsur pencurian Pasal 362 terpenuhi","Disertai keadaan pemberat (mis. malam hari di rumah, dilakukan 2 orang atau lebih bersekutu, membongkar/merusak/memanjat, kunci palsu)"]},
-{kode:"Pasal 365 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian dengan kekerasan",baru:"Pasal 479 UU 1/2023",ancaman:"Penjara paling lama 9 tahun (lebih berat bila luka berat/mati)",unsur:["Unsur pencurian Pasal 362 terpenuhi","Didahului, disertai, atau diikuti kekerasan atau ancaman kekerasan terhadap orang","Untuk mempersiapkan/mempermudah pencurian atau melarikan diri/mempertahankan barang"]},
-{kode:"Pasal 372 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penggelapan",baru:"Pasal 486 UU 1/2023",ancaman:"Penjara paling lama 4 tahun",unsur:["Barang siapa","Dengan sengaja dan melawan hukum","Memiliki barang yang seluruhnya atau sebagian milik orang lain","Barang berada dalam kekuasaannya bukan karena kejahatan"]},
-{kode:"Pasal 378 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penipuan",baru:"Pasal 492 UU 1/2023",ancaman:"Penjara paling lama 4 tahun",unsur:["Barang siapa","Dengan maksud menguntungkan diri sendiri atau orang lain secara melawan hukum","Memakai nama palsu, martabat palsu, tipu muslihat, atau rangkaian kebohongan","Menggerakkan orang lain menyerahkan barang, memberi utang, atau menghapuskan piutang"]},
-{kode:"Pasal 351 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penganiayaan",baru:"Pasal 466 UU 1/2023",ancaman:"Penjara paling lama 2 tahun 8 bulan; luka berat 5 tahun; mati 7 tahun",unsur:["Barang siapa","Dengan sengaja","Menimbulkan rasa sakit atau luka pada orang lain"]},
-{kode:"Pasal 338 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pembunuhan",baru:"Pasal 458 UU 1/2023",ancaman:"Penjara paling lama 15 tahun",unsur:["Barang siapa","Dengan sengaja","Merampas nyawa orang lain"]},
-{kode:"Pasal 340 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pembunuhan berencana",baru:"Pasal 459 UU 1/2023",ancaman:"Pidana mati, penjara seumur hidup, atau paling lama 20 tahun",unsur:["Barang siapa","Dengan sengaja","Dengan rencana terlebih dahulu","Merampas nyawa orang lain"]},
-{kode:"Pasal 170 KUHP",uu:"KUHP (UU 1/1946)",judul:"Kekerasan bersama di muka umum",baru:"",ancaman:"Penjara paling lama 5 tahun 6 bulan (lebih berat bila luka/mati)",unsur:["Barang siapa","Secara terang-terangan dan dengan tenaga bersama","Menggunakan kekerasan terhadap orang atau barang"]},
-{kode:"Pasal 406 KUHP",uu:"KUHP (UU 1/1946)",judul:"Perusakan barang",baru:"",ancaman:"Penjara paling lama 2 tahun 8 bulan",unsur:["Barang siapa","Dengan sengaja dan melawan hukum","Menghancurkan, merusakkan, membuat tidak dapat dipakai, atau menghilangkan barang","Barang seluruhnya atau sebagian milik orang lain"]},
-{kode:"Pasal 112 ayat (1) UU 35/2009",uu:"UU Narkotika",judul:"Memiliki/menguasai Narkotika Gol. I bukan tanaman",baru:"",ancaman:"Penjara 4–12 tahun dan denda Rp800 juta–Rp8 miliar",unsur:["Setiap orang","Tanpa hak atau melawan hukum","Memiliki, menyimpan, menguasai, atau menyediakan","Narkotika Golongan I bukan tanaman"]},
-{kode:"Pasal 114 ayat (1) UU 35/2009",uu:"UU Narkotika",judul:"Jual beli/perantara Narkotika Gol. I",baru:"",ancaman:"Penjara seumur hidup atau 5–20 tahun dan denda Rp1 miliar–Rp10 miliar",unsur:["Setiap orang","Tanpa hak atau melawan hukum","Menawarkan untuk dijual, menjual, membeli, menerima, menjadi perantara, menukar, atau menyerahkan","Narkotika Golongan I"]},
-{kode:"Pasal 127 ayat (1) huruf a UU 35/2009",uu:"UU Narkotika",judul:"Penyalah guna Narkotika Gol. I bagi diri sendiri",baru:"",ancaman:"Penjara paling lama 4 tahun",unsur:["Setiap penyalah guna","Narkotika Golongan I","Bagi diri sendiri"]},
-{kode:"Pasal 44 ayat (1) UU 23/2004",uu:"UU PKDRT",judul:"Kekerasan fisik dalam rumah tangga",baru:"",ancaman:"Penjara paling lama 5 tahun atau denda paling banyak Rp15 juta",unsur:["Setiap orang","Melakukan perbuatan kekerasan fisik","Dalam lingkup rumah tangga"]},
-{kode:"Pasal 310 ayat (4) UU 22/2009",uu:"UU LLAJ",judul:"Kecelakaan lalu lintas karena kelalaian, korban meninggal",baru:"",ancaman:"Penjara paling lama 6 tahun dan/atau denda paling banyak Rp12 juta",unsur:["Setiap orang yang mengemudikan kendaraan bermotor","Karena kelalaiannya","Mengakibatkan kecelakaan lalu lintas","Korban meninggal dunia"]},
-{kode:"Pasal 2 ayat (1) UU Tipikor",uu:"UU 31/1999 jo. UU 20/2001",judul:"Memperkaya diri secara melawan hukum",baru:"",ancaman:"Penjara seumur hidup atau 4–20 tahun dan denda Rp200 juta–Rp1 miliar",unsur:["Setiap orang","Secara melawan hukum","Memperkaya diri sendiri, orang lain, atau korporasi","Dapat merugikan keuangan atau perekonomian negara"]},
-{kode:"Pasal 3 UU Tipikor",uu:"UU 31/1999 jo. UU 20/2001",judul:"Penyalahgunaan kewenangan",baru:"",ancaman:"Penjara seumur hidup atau 1–20 tahun dan/atau denda Rp50 juta–Rp1 miliar",unsur:["Setiap orang","Dengan tujuan menguntungkan diri sendiri, orang lain, atau korporasi","Menyalahgunakan kewenangan, kesempatan, atau sarana karena jabatan atau kedudukan","Dapat merugikan keuangan atau perekonomian negara"]}
-];
+const KITAB={baru:{f:"kuhp-baru",nama:"KUHP (UU 1/2023 jo. UU 1/2026)",singkat:"KUHP"},lama:{f:"kuhp-lama",nama:"KUHP lama (WvS, terjemahan BPHN)",singkat:"KUHP lama"},kuhap:{f:"kuhap-2025",nama:"KUHAP (UU 20/2025)",singkat:"KUHAP"}};
+const DATA={},ARR={},IDX={};
+function kitab(k){return DATA[k]??=fetch(`data/${KITAB[k].f}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{ARR[k]=a;IDX[k]=indeks(a);return a}).catch(()=>{delete DATA[k];throw{code:"data"}})}
+const STOP=new Set("yang dan di ke dari atau dengan dalam untuk pada sebagaimana dimaksud ayat pasal setiap orang dipidana pidana paling lama tahun bulan banyak kategori denda penjara ini itu tersebut adalah oleh sebagai karena tidak dapat huruf hal jika bagi atas akan juga telah lebih para undang serta apabila dilakukan melakukan".split(" "));
+function toks(t){const o=[];for(const w of String(t).toLowerCase().match(/[a-z]{3,}/g)||[]){if(STOP.has(w))continue;o.push(w);const st=w.replace(/(nya|lah)$/,"").replace(/^(meng|meny|mem|men|me|peng|peny|pem|pen|pe|di|ter|ber|ke)(?=[a-z]{4})/,"").replace(/(kan|an|i)$/,"");if(st.length>2&&st!==w)o.push(st)}return o}
+function indeks(a){const docs=a.map(x=>{const tf=new Map();let len=0;const jd=/dipidana karena ([^,.;]+)/.exec(x.t)?.[1]||"";for(const w of toks(x.t+" "+x.b+(" "+jd).repeat(3))){tf.set(w,(tf.get(w)||0)+1);len++}return{tf,len}});const df=new Map();for(const d of docs)for(const w of d.tf.keys())df.set(w,(df.get(w)||0)+1);return{docs,df,avg:docs.reduce((s,d)=>s+d.len,0)/docs.length,N:docs.length}}
+function cari(k,q,n=30,ok=()=>true){const I=IDX[k],A=ARR[k];if(!I)return[];const qs=[...new Set(toks(q))],nm=String(q).trim().match(/^(?:pasal\s*)?(\d+[a-z]?)$/i),out=[];
+ A.forEach((x,i)=>{if(!ok(x))return;const d=I.docs[i];let sc=0;for(const w of qs){const f=d.tf.get(w);if(!f)continue;const df=I.df.get(w);sc+=Math.log(1+(I.N-df+.5)/(df+.5))*f*2.2/(f+1.2*(.25+.75*d.len/I.avg))}if(nm&&x.n.toLowerCase()===nm[1].toLowerCase())sc+=1e6;if(sc>0)out.push([sc,x])});
+ return out.sort((a,b)=>b[0]-a[0]).slice(0,n).map(r=>r[1])}
+const cariNo=(k,n)=>ARR[k]?.find(x=>x.n.toLowerCase()===String(n).replace(/^pasal\s*/i,"").trim().toLowerCase());
+function judulDari(x){const m=/dipidana karena ([^,.;]+)/.exec(x.t);return m?m[1].trim().replace(/^./,c=>c.toUpperCase()):(x.b.split("– ")[1]||x.b)}
+function ancamanDari(t){const m=/(?:dipidana|diancam)(?: karena [^,]+,)?\s*(?:dengan\s*)?((?:pidana|pidana penjara)[^.]*?)(?:\.|\n|$)/.exec(t);return m?m[1].trim():""}
+function dariKitab(k,x,e={}){return{kode:`Pasal ${x.n} ${KITAB[k].singkat}`,uu:KITAB[k].nama,judul:e.judul||judulDari(x),baru:e.baru||"",ancaman:e.ancaman||ancamanDari(x.t),unsur:e.unsur||[],teks:x.t,kitab:k,nomor:x.n}}
+const ringkas=(x,k,max=1600)=>`[${KITAB[k].singkat} Pasal ${x.n}] (${x.b})\n${x.t.length>max?x.t.slice(0,max)+" …":x.t}`;
+function pakaiLama(){const y=(String(draft.tempus).match(/\b(19|20)\d{2}\b/g)||[]).map(Number);return y.length?Math.min(...y)<2026:false}
 const ST={"":"Belum dinilai",ok:"Terpenuhi",part:"Perlu pendalaman",no:"Belum terpenuhi"};
 const NEXT={"":"ok",ok:"part",part:"no",no:""};
 const KEPUTUSAN=["","Ditingkatkan ke penyidikan","Penetapan tersangka","Lanjut penyidikan — lengkapi alat bukti","Penghentian penyelidikan (bukan tindak pidana)","Penghentian penyidikan (SP3)","Penyelesaian keadilan restoratif","Pelimpahan berkas ke penuntut umum (tahap I)","Pelimpahan ke satuan/instansi lain","Lainnya"];
-const TABS=[["kasus","Ikhtisar kasus"],["pasal","Pasal disangkakan"],["ai","Rekomendasi AI"],["notulen","Notulen & keputusan"],["riwayat","Riwayat gelar"]];
+const TABS=[["kasus","Ikhtisar kasus"],["pasal","Pasal disangkakan"],["pustaka","Pustaka KUHP & KUHAP"],["ai","Rekomendasi AI"],["notulen","Notulen & keputusan"],["riwayat","Riwayat gelar"]];
 
-let db=null,cases=[],cur=null,draft=null,dirty=false,tab="kasus",lib=false,libQ="",aiBusy=false,aiErr="",askTxt="",askOut="",askBusy=false,local=false,ctl=null,remote=false,vers={},rev=null,pollT=null;
+let db=null,cases=[],cur=null,draft=null,dirty=false,tab="kasus",pk="baru",pq="",pBusy=false,aiStep="",aiBusy=false,aiErr="",local=false,ctl=null,remote=false,vers={},rev=null,pollT=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -218,7 +233,7 @@ async function uploadLocal(){const up=localCases().filter(c=>!cases.some(x=>x.id
  try{localStorage.setItem("gp_cases",JSON.stringify(localCases().filter(c=>!cases.some(x=>x.id===c.id))))}catch(e){}
  toast(n+" perkara diunggah ke server");rev=null;poll()}
 async function open(id){if(dirty&&draft&&draft.id!==id&&!(await ask("Perubahan pada perkara ini belum disimpan. Tinggalkan tanpa menyimpan?")))return;
- const c=cases.find(x=>x.id===id);if(!c)return;cur=id;draft=clone(c);if(!draft.aktif)draft.aktif=blankAktif(draft.sesi?.at(-1));setDirty(false);tab="kasus";lib=false;aiErr="";askOut="";
+ const c=cases.find(x=>x.id===id);if(!c)return;cur=id;draft=clone(c);if(!draft.aktif)draft.aktif=blankAktif(draft.sesi?.at(-1));setDirty(false);tab="kasus";aiErr="";
  document.body.classList.remove("side");renderList();renderMain();scrollTo(0,0)}
 async function newCase(){if(dirty&&!(await ask("Perubahan belum disimpan. Buat perkara baru tanpa menyimpan?")))return;
  draft=blankCase();cur=draft.id;tab="kasus";setDirty(true);document.body.classList.remove("side");renderList();renderMain();setTimeout(()=>$("f_judul")?.select(),0)}
@@ -250,7 +265,7 @@ function set(k,v){const ps=k.split(".");let o=draft;for(const p of ps.slice(0,-1
 function score(pasal){let t=0,ok=0,part=0,no=0;for(const p of pasal)for(const u of p.unsur){t++;u.s==="ok"?ok++:u.s==="part"?part++:u.s==="no"?no++:0}return{t,ok,part,no}}
 function bar(s){if(!s.t)return"";const w=n=>(n/s.t*100).toFixed(1)+"%";return`<div class="prog" title="Unsur terpenuhi ${s.ok} dari ${s.t}"><i style="width:${w(s.ok)};background:var(--ok)"></i><i style="width:${w(s.part)};background:var(--warn)"></i><i style="width:${w(s.no)};background:var(--red)"></i></div>`}
 
-function renderMain(){const m=$("main");
+function renderMain(){renderAsis();const m=$("main");
  if(!draft){m.innerHTML=`<div class="empty"><h2>Satu layar untuk seluruh peserta gelar</h2>
  <p class="hint" style="max-width:620px">Pilih perkara di daftar, atau buat perkara baru. Semua yang tersimpan di sini dapat dibuka kembali kapan saja untuk gelar ulang.</p>
  <div class="flow"><span><b>1</b>Paparan kasus</span><span><b>2</b>Pasal &amp; unsur</span><span><b>3</b>Rekomendasi AI</span><span><b>4</b>Notulen &amp; keputusan</span><span><b>5</b>Simpan ke riwayat</span><span><b>6</b>Gelar ulang 1 klik</span></div>
@@ -265,7 +280,7 @@ function renderMain(){const m=$("main");
  <div class="act">${a?`<button class="p" id="bFinish">Simpan hasil gelar</button>`:`<button class="p" id="bUlang">${last?"Gelar ulang":"Mulai gelar"}</button>`}<button class="g" id="bDel">Hapus</button></div>
  </section>
  <nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" class="${tab===k?"on":""}" aria-selected="${tab===k}">${l}${k==="riwayat"&&draft.sesi?.length?` (${draft.sesi.length})`:""}</button>`).join("")}</nav>
- <section class="panel">${({kasus:vKasus,pasal:vPasal,ai:vAI,notulen:vNotulen,riwayat:vRiwayat})[tab]()}</section>`}
+ <section class="panel">${({kasus:vKasus,pasal:vPasal,pustaka:vPustaka,ai:vAI,notulen:vNotulen,riwayat:vRiwayat})[tab]()}</section>`}
 
 function vKasus(){return`<div class="g2"><div class="sec"><h3>Identitas perkara</h3><div class="grid">
  ${fld("judul","Judul / nama perkara")}${fld("noLP","Nomor laporan polisi","text","LP/B/…/…/2026/…")}${fld("tglLP","Tanggal LP","date")}
@@ -275,20 +290,26 @@ function vKasus(){return`<div class="g2"><div class="sec"><h3>Identitas perkara<
  <div class="sec"><h3>Kronologi kejadian</h3>${fld("kronologi","Uraian singkat fakta","area","Urutkan fakta: siapa, kapan, di mana, bagaimana…")}
  <h3>Alat bukti</h3>${fld("saksi","Saksi & ahli (satu per baris)","area","Nama — peran — sudah/belum diperiksa")}${fld("bb","Barang bukti, surat & petunjuk (satu per baris)","area","mis. Bukti transfer Rp… — disita")}</div></div>`}
 
-function vPasal(){const L=LIB.filter(p=>!libQ||(p.kode+p.judul+p.uu).toLowerCase().includes(libQ.toLowerCase()));
+function vPasal(){
  return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pasal yang disangkakan</h3>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bLib">${lib?"Tutup pustaka":"+ Dari pustaka pasal"}</button><button id="bManual">+ Tulis manual</button><button id="bSug" class="d"${aiBusy?" disabled":""}>Sarankan pasal (AI)</button></div></div>
- <p class="hint">Klik status tiap unsur untuk menilai: Belum dinilai → Terpenuhi → Perlu pendalaman → Belum terpenuhi. Catat alat bukti pendukung di kolom bawahnya.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bLib">+ Dari pustaka KUHP</button><button id="bManual">+ Tulis manual</button><button id="bSug" class="d"${aiBusy?" disabled":""}>${aiBusy&&aiStep?esc(aiStep):"Sarankan pasal (AI)"}</button></div></div>
+ <p class="hint">AI mencari pasal di teks lengkap KUHP${pakaiLama()?" (waktu kejadian sebelum 2026: KUHP lama ikut ditelusuri)":""}, lalu memilih dan menguraikan unsurnya dari teks pasal itu. Klik status tiap unsur untuk menilai: Belum dinilai → Terpenuhi → Perlu pendalaman → Belum terpenuhi.</p>
  ${aiErr&&tab==="pasal"?`<p class="note">${esc(aiErr)}</p>`:""}
- ${lib?`<div class="panel" style="padding:12px"><input id="libQ" type="search" placeholder="Cari pasal, mis. penipuan" value="${esc(libQ)}" aria-label="Cari pustaka pasal"><div class="lib" style="margin-top:8px">${L.map(p=>`<button data-add="${esc(p.kode)}"><b>${esc(p.kode)}</b> — ${esc(p.judul)}<br><small class="hint">${esc(p.ancaman)}${p.baru?" · padanan "+esc(p.baru):""}</small></button>`).join("")}</div>
- <p class="hint" style="margin-top:8px">Pustaka ringkas sebagai rujukan cepat. KUHP UU 1/2023 berlaku sejak 2 Januari 2026 — tentukan aturan yang berlaku menurut waktu kejadian dan selalu cocokkan dengan naskah resmi.</p></div>`:""}
- ${draft.pasal.length?draft.pasal.map((p,i)=>{const sc=score([p]);return`<article class="pasal"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)} <span class="hint">· ${esc(p.uu)}</span></div>${p.baru?`<div class="hint">Padanan KUHP baru: ${esc(p.baru)}</div>`:""}</div>
+ ${draft.pasal.length?draft.pasal.map((p,i)=>{const sc=score([p]);return`<article class="pasal"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)} <span class="hint">· ${esc(p.uu)}</span></div>${p.baru?`<div class="hint">Padanan: ${esc(p.baru)}</div>`:""}</div>
  <div style="display:flex;gap:6px"><button class="g" data-up="${i}" aria-label="Naikkan"${i?"":" disabled"}>↑</button><button class="g" data-rmp="${i}">Hapus</button></div></div>
- <div class="ancam"><b>Ancaman:</b> ${esc(p.ancaman||"—")}</div>${bar(sc)}
+ <div class="ancam"><b>Ancaman:</b> ${esc(p.ancaman||"—")}</div>
+ ${p.teks?`<details><summary>Teks pasal</summary><p class="pre" style="margin:8px 0 0">${esc(p.teks)}</p></details>`:""}${bar(sc)}
  <div class="un">${p.unsur.map((u,j)=>`<button class="st ${u.s}" data-st="${i}.${j}">${ST[u.s||""]}</button><div><b>${esc(u.t)}</b><input data-k="pasal.${i}.unsur.${j}.c" value="${esc(u.c)}" placeholder="Fakta / alat bukti pendukung" aria-label="Catatan unsur"></div>`).join("")}</div>
- <div style="display:flex;gap:8px"><input data-unew="${i}" placeholder="Tambah unsur…" aria-label="Unsur baru"><button data-uadd="${i}">Tambah</button></div></article>`}).join(""):`<p class="hint">Belum ada pasal. Tambahkan dari pustaka, tulis manual, atau minta saran AI berdasarkan kronologi.</p>`}
- ${draft.saran?.length?`<div class="sec"><h3>Saran pasal dari AI</h3>${draft.saran.map((p,i)=>`<div class="pasal" style="border-left-color:var(--ink)"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)}</div></div><button data-sadd="${i}">Gunakan</button></div><div class="hint">${esc(p.alasan)}</div></div>`).join("")}<p class="warnline">Saran AI — periksa kesesuaian dengan fakta dan naskah resmi sebelum digunakan.</p></div>`:""}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><input data-unew="${i}" placeholder="Tambah unsur…" aria-label="Unsur baru" style="flex:1 1 200px"><button data-uadd="${i}">Tambah</button>${p.teks&&!p.unsur.length?`<button class="d" data-uraikan="${i}"${aiBusy?" disabled":""}>Uraikan unsur (AI)</button>`:""}</div></article>`}).join(""):`<p class="hint">Belum ada pasal. Tambahkan dari pustaka, tulis manual, atau minta saran AI berdasarkan kronologi.</p>`}
+ ${draft.saran?.length?`<div class="sec"><h3>Saran pasal dari AI</h3>${draft.saran.map((p,i)=>`<div class="pasal" style="border-left-color:var(--ink)"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)}</div></div><button data-sadd="${i}">Gunakan</button></div><div class="hint">${esc(p.alasan)}</div>${p.ancaman?`<div class="ancam"><b>Ancaman:</b> ${esc(p.ancaman)}</div>`:""}${p.teks?`<details><summary>Teks pasal</summary><p class="pre" style="margin:8px 0 0">${esc(p.teks)}</p></details>`:""}</div>`).join("")}<p class="warnline">Saran AI dipilih dari teks KUHP di pustaka — periksa kesesuaiannya dengan fakta sebelum digunakan.</p></div>`:""}
  </div>`}
+
+function vPustaka(){const A=ARR[pk];if(!A){if(!pBusy){pBusy=true;kitab(pk).catch(()=>toast("Pustaka gagal dimuat")).finally(()=>{pBusy=false;if(tab==="pustaka")renderMain()})}}
+ const L=A?(pq.trim()?cari(pk,pq,40):A.slice(0,30)):[];
+ return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="pk" aria-label="Kitab" style="flex:0 1 300px">${Object.entries(KITAB).map(([k,v])=>`<option value="${k}"${k===pk?" selected":""}>${esc(v.nama)}</option>`).join("")}</select>
+ <input id="pq" type="search" placeholder="Cari kata (mis. penipuan, penahanan) atau nomor pasal" value="${esc(pq)}" aria-label="Cari pasal" style="flex:1 1 260px"></div>
+ <p class="hint">${A?`${A.length} pasal · ${pq.trim()?`${L.length} hasil teratas`:"ketik kata kunci atau nomor pasal"}`:"Memuat pustaka…"}. Teks disalin dari naskah resmi oleh sumber sukarela; untuk keperluan penting cocokkan dengan naskah resmi di peraturan.go.id.</p>
+ ${L.map(x=>`<details class="hist"><summary><b>Pasal ${esc(x.n)}</b> <span class="hint">${esc(x.b)}</span></summary><p class="pre" style="margin:0">${esc(x.t)}</p>${x.p?`<details><summary>Penjelasan</summary><p class="pre hint" style="margin:6px 0 0">${esc(x.p)}</p></details>`:""}${pk!=="kuhap"&&draft?`<div><button data-padd="${pk}|${esc(x.n)}">Jadikan pasal sangkaan</button></div>`:""}</details>`).join("")}</div>`}
 
 function vAI(){const r=draft.aktif?.ai||draft.sesi?.at(-1)?.ai,old=!draft.aktif?.ai&&r;
  return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Rekomendasi langkah penegakan hukum</h3>
@@ -306,9 +327,7 @@ function vAI(){const r=draft.aktif?.ai||draft.sesi?.at(-1)?.ai,old=!draft.aktif?
  ${r.kurang_info?.length?`<div><h3 style="margin-bottom:6px">Informasi yang perlu dilengkapi</h3><ul>${r.kurang_info.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
  ${draft.aktif?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bApplyU">Terapkan penilaian unsur ke pasal</button><button id="bApplyT">Jadikan tindak lanjut di notulen</button></div>`:""}
  <p class="warnline">Dibuat AI ${r.waktu?"pada "+esc(new Date(r.waktu).toLocaleString("id-ID")):""} sebagai bahan pertimbangan. Keputusan tetap berada pada forum gelar dan penyidik.</p></div>`:""}
- <div class="sec" style="margin-top:6px"><h3>Tanya AI tentang perkara ini</h3>
- <div style="display:flex;gap:8px"><input id="askIn" value="${esc(askTxt)}" placeholder="mis. Apakah bisa diterapkan keadilan restoratif?" aria-label="Pertanyaan ke AI"><button id="bAsk" class="d"${askBusy?" disabled":""}>Tanya</button></div>
- ${askOut?`<div class="pre panel" id="askOut">${esc(askOut)}</div>`:""}</div></div>`}
+ <div class="sec" style="margin-top:6px"><p class="hint">Ingin bertanya atau berdiskusi dengan AI selama rapat? Buka <button class="g" data-asis="1" style="padding:0 6px;min-height:32px;text-decoration:underline">Asisten AI rapat</button> — AI ikut membaca seluruh kasus dan menjawab pertanyaan peserta.</p></div></div>`}
 
 function vNotulen(){const a=draft.aktif;
  if(!a)return`<div class="empty" style="padding:30px"><h3>Tidak ada sesi gelar yang terbuka</h3><p class="hint">Hasil gelar terakhir sudah tersimpan di Riwayat. Klik “Gelar ulang” untuk membuka sesi baru dengan data sebelumnya.</p><button class="p" id="bUlang2">${draft.sesi?.length?"Gelar ulang":"Mulai gelar"}</button></div>`;
@@ -330,10 +349,11 @@ function vRiwayat(){const S=draft.sesi||[];
  <div>${g.pendapat?.length?`<p><b>Pendapat peserta</b></p><ul>${g.pendapat.map(p=>`<li><b>${esc(p.n)}:</b> ${esc(p.p)}</li>`).join("")}</ul>`:""}<p><b>Uraian keputusan</b></p><p class="pre">${esc(g.uraian||"—")}</p>
  ${g.tindak?.length?`<p><b>Tindak lanjut</b></p><ul>${g.tindak.map(t=>`<li>${esc(t.t)} — ${esc(t.pj||"?")} · ${fmt(t.d)}</li>`).join("")}</ul>`:""}
  ${g.ai?`<p><b>Rekomendasi AI saat itu:</b> ${esc(g.ai.rekomendasi_akhir)}</p>`:""}</div></div>
+ ${g.chat?.length?`<details><summary>Percakapan dengan Asisten AI (${g.chat.filter(m=>m.r==="u").length} pertanyaan)</summary>${g.chat.map(m=>`<div class="msg ${m.r}" style="margin-top:8px"><small>${m.r==="u"?"Peserta":"Asisten AI"}</small>${esc(m.t)}</div>`).join("")}</details>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap">${!draft.aktif?`<button data-ulang="${i}">Gelar ulang dari sesi ini</button>`:""}<button data-dl="${i}">Unduh notulen</button><button data-cp="${i}">Salin teks notulen</button></div></details>`}).join(""):`<p class="hint">Belum ada hasil gelar tersimpan. Setelah sesi selesai, klik “Simpan hasil gelar”.</p>`}</div>`}
 
 /* ---------- notulen export ---------- */
-function notulenText(g){return[`NOTULEN GELAR PERKARA KE-${g.no}`,`Perkara: ${draft.judul}`,`Nomor LP: ${draft.noLP||"-"}`,`Tanggal gelar: ${g.tanggal}`,`Jenis: ${g.jenis}`,`Tahap: ${g.tahap}`,`Pimpinan: ${g.pimpinan||"-"}`,``,`PESERTA`,g.peserta||"-",``,`KRONOLOGI`,draft.kronologi||"-",``,`PASAL YANG DISANGKAKAN`,...(g.pasal||[]).flatMap(p=>[`${p.kode} — ${p.judul}`,...p.unsur.map(u=>`  - ${u.t}: ${ST[u.s||""]}${u.c?" ("+u.c+")":""}`)]),``,`PENDAPAT PESERTA`,...(g.pendapat||[]).map(p=>`- ${p.n}: ${p.p}`),``,`KEPUTUSAN: ${g.keputusan||"-"}`,g.uraian||"",``,`TINDAK LANJUT`,...(g.tindak||[]).map(t=>`- ${t.t} | ${t.pj||"-"} | ${t.d||"-"}`),...(g.ai?[``,`REKOMENDASI AI (bahan pertimbangan)`,g.ai.rekomendasi_akhir,...(g.ai.langkah||[]).map((l,i)=>`${i+1}. ${l.tindakan}${l.dasar?" — "+l.dasar:""}`)]:[])].join("\n")}
+function notulenText(g){return[`NOTULEN GELAR PERKARA KE-${g.no}`,`Perkara: ${draft.judul}`,`Nomor LP: ${draft.noLP||"-"}`,`Tanggal gelar: ${g.tanggal}`,`Jenis: ${g.jenis}`,`Tahap: ${g.tahap}`,`Pimpinan: ${g.pimpinan||"-"}`,``,`PESERTA`,g.peserta||"-",``,`KRONOLOGI`,draft.kronologi||"-",``,`PASAL YANG DISANGKAKAN`,...(g.pasal||[]).flatMap(p=>[`${p.kode} — ${p.judul}`,...p.unsur.map(u=>`  - ${u.t}: ${ST[u.s||""]}${u.c?" ("+u.c+")":""}`)]),``,`PENDAPAT PESERTA`,...(g.pendapat||[]).map(p=>`- ${p.n}: ${p.p}`),``,`KEPUTUSAN: ${g.keputusan||"-"}`,g.uraian||"",``,`TINDAK LANJUT`,...(g.tindak||[]).map(t=>`- ${t.t} | ${t.pj||"-"} | ${t.d||"-"}`),...(g.chat?.length?[``,`PERCAKAPAN DENGAN ASISTEN AI`,...g.chat.map(m=>(m.r==="u"?"Peserta: ":"Asisten AI: ")+m.t)]:[]),...(g.ai?[``,`REKOMENDASI AI (bahan pertimbangan)`,g.ai.rekomendasi_akhir,...(g.ai.langkah||[]).map((l,i)=>`${i+1}. ${l.tindakan}${l.dasar?" — "+l.dasar:""}`)]:[])].join("\n")}
 async function download(i){const g=draft.sesi[i],t=notulenText(g);
  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Notulen gelar ke-${g.no}</title><style>body{font:14px/1.6 Arial,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;white-space:pre-wrap}</style></head><body>${esc(t)}</body></html>`;
  const dl=await window.claude?.use?.("downloads").catch(()=>null);
@@ -350,8 +370,8 @@ function parseJ(t){t=String(t).trim();try{return JSON.parse(t)}catch(e){}const f
  const a=Math.min(...["{","["].map(c=>t.indexOf(c)).filter(i=>i>=0)),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}throw{code:"invalid_json",text:t}}
 async function getSample(){const s=await window.claude?.use?.("sample").catch(()=>null);if(s)return s;
  const c=aiCfg(),base=srvBase();if(!base)return null;const url=base+"/api/ai";
- const call=async(input,opts={})=>{const prompt=typeof input==="string"?input:input.map(m=>m.content).join("\n\n");let r;
-  try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Kode-Akses":c.kode||""},body:JSON.stringify({prompt}),signal:opts.signal})}
+ const call=async(input,opts={})=>{const body=typeof input==="string"?{prompt:input}:{messages:input};if(opts.modelTier==="quick")body.effort="low";let r;
+  try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Kode-Akses":c.kode||""},body:JSON.stringify(body),signal:opts.signal})}
   catch(e){throw{code:e?.name==="AbortError"?"cancelled":"upstream_error"}}
   const j=await r.json().catch(()=>({}));if(!r.ok||typeof j.text!=="string")throw{code:j.code||"upstream_error",message:j.message};
   opts.onText?.({text:j.text,delta:j.text});return{text:j.text,truncated:!!j.truncated}};
@@ -359,16 +379,22 @@ async function getSample(){const s=await window.claude?.use?.("sample").catch(()
 function aiSettings(){const c=aiCfg(),d=$("dlg");
  $("dlgT").innerHTML=`<b>Pengaturan server</b><br><span class="hint">Di luar claude.ai, AI dan data bersama memakai server Anda sendiri. Pengaturan ini hanya tersimpan di browser ini.</span><br><br><label for="ai_url">Alamat server</label><input id="ai_url" type="url" placeholder="https://nama-proyek.vercel.app" value="${esc(c.url||"")}"><br><br><label for="ai_kode">Kode akses</label><input id="ai_kode" type="password" autocomplete="off" value="${esc(c.kode||"")}">`;
  d.showModal();$("dlgY").textContent="Simpan";
- $("dlgY").onclick=()=>{try{localStorage.setItem(AIK,JSON.stringify({url:$("ai_url").value.trim(),kode:$("ai_kode").value}))}catch(e){}d.close();$("dlgY").textContent="Ya";aiErr="";askOut="";
+ $("dlgY").onclick=()=>{try{localStorage.setItem(AIK,JSON.stringify({url:$("ai_url").value.trim(),kode:$("ai_kode").value}))}catch(e){}d.close();$("dlgY").textContent="Ya";aiErr="";
   if(srvBase())connectRemote();else{remote=false;clearInterval(pollT);fallback()}renderMain();toast("Pengaturan server disimpan")};
  $("dlgN").onclick=()=>{d.close();$("dlgY").textContent="Ya"}}
 
 /* ---------- AI ---------- */
 function caseForAI(){return{judul:draft.judul,nomor_lp:draft.noLP,tanggal_lp:draft.tglLP,tahap:draft.tahap,jenis:draft.kategori,waktu_kejadian:draft.tempus,tempat:draft.tkp,pelapor:draft.pelapor,korban:draft.korban,terlapor:draft.terlapor,kronologi:draft.kronologi,saksi:draft.saksi,barang_bukti:draft.bb,
- pasal:draft.pasal.map(p=>({pasal:p.kode,uu:p.uu,judul:p.judul,ancaman:p.ancaman,unsur:p.unsur.map(u=>({unsur:u.t,penilaian_forum:ST[u.s||""],catatan:u.c}))})),
+ pasal:draft.pasal.map(p=>({pasal:p.kode,uu:p.uu,judul:p.judul,ancaman:p.ancaman,teks_pasal:p.teks||undefined,unsur:p.unsur.map(u=>({unsur:u.t,penilaian_forum:ST[u.s||""],catatan:u.c}))})),
  pendapat_peserta:draft.aktif?.pendapat,gelar_sebelumnya:(draft.sesi||[]).map(g=>({ke:g.no,tanggal:g.tanggal,keputusan:g.keputusan,uraian:g.uraian,tindak_lanjut:g.tindak}))}}
-const CTX=`Anda membantu forum gelar perkara di kepolisian Indonesia sebagai analis hukum acara pidana. Gunakan bahasa Indonesia yang formal dan ringkas. Rujuk KUHAP (termasuk Pasal 184 tentang alat bukti), Perkap/Perpol tentang penyidikan tindak pidana, dan Perpol 8/2021 tentang keadilan restoratif bila relevan. Perhatikan bahwa KUHP UU 1/2023 berlaku sejak 2 Januari 2026: tentukan hukum materiil menurut waktu kejadian dan sebutkan padanannya bila perlu. Jangan mengarang fakta, nomor pasal, atau dasar hukum yang tidak Anda yakini; bila ragu, tulis "perlu dicek". Hari ini ${today()}.`;
+const CTX=`Anda membantu forum gelar perkara di kepolisian Indonesia sebagai analis hukum pidana dan hukum acara pidana. Gunakan bahasa Indonesia yang formal dan ringkas. Hukum yang berlaku sejak 2 Januari 2026: KUHP UU 1/2023 sebagaimana diubah UU 1/2026 (Penyesuaian Pidana) dan KUHAP UU 20/2025 yang menggantikan UU 8/1981. Untuk peristiwa sebelum 2 Januari 2026 perhatikan ketentuan peralihan (antara lain Pasal 3 KUHP: diterapkan aturan yang paling menguntungkan). Bila teks pasal disertakan, dasarkan analisis pada teks itu. Jangan mengarang fakta, nomor pasal, atau dasar hukum; bila ragu tulis "perlu dicek". Hari ini ${today()}.`;
 function errMsg(e){return({not_granted:"Akses AI tidak diizinkan pada tampilan ini.",rate_limited:"Batas pemakaian AI tercapai — coba lagi beberapa saat lagi.",invalid_json:"Jawaban AI tidak terbaca — coba lagi.",refused:"AI menolak permintaan ini — ubah isi pertanyaan.",session_expired:"Sesi masuk berakhir — masuk kembali.",bad_code:"Kode akses salah — periksa di Pengaturan server.",server_config:"Server AI belum lengkap diatur (kunci API / kode akses).",server_key:"Kunci API di server AI tidak valid.",origin:"Alamat web ini belum diizinkan di server AI.",prompt_too_large:"Data perkara terlalu panjang untuk dianalisis sekaligus.",cancelled:""})[e?.code]??"AI sedang tidak dapat dihubungi — coba lagi."}
+async function kuhapKonteks(q,n){try{await kitab("kuhap")}catch(e){return""}return cari("kuhap",q,n).map(x=>ringkas(x,"kuhap",1200)).join("\n\n")}
+const KUHAP_Q="penyelidikan penyidikan tersangka alat bukti gelar perkara penghentian penyidikan penangkapan penahanan penyitaan penggeledahan keadilan restoratif upaya paksa berkas perkara penuntut umum saksi ahli korban";
+async function uraikan(i){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}const p=draft.pasal[i];aiBusy=true;aiErr="";renderMain();
+ try{const r=await s.json(`${CTX}\n\nTeks ${p.kode}:\n${p.teks}\n\nUraikan unsur-unsur tindak pidana dalam pasal ini secara berurutan, dengan kata-kata sedekat mungkin dengan teks pasal. Jika pasal memiliki beberapa ayat/alternatif, uraikan untuk bentuk pokoknya dan sebut alternatifnya dalam satu unsur. Balas HANYA array JSON berisi string, contoh: ["Setiap Orang","..."]`,{modelTier:"quick"});
+  if(!Array.isArray(r)||!r.length)throw{code:"invalid_json"};p.unsur=r.slice(0,12).map(t=>({t:String(t),s:"",c:""}));setDirty(true)}
+ catch(e){aiErr=errMsg(e)}aiBusy=false;renderMain()}
 async function runAI(){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}
  if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu agar AI dapat menganalisis.";renderMain();return}
  aiBusy=true;aiErr="";ctl=new AbortController();renderMain();
@@ -376,6 +402,9 @@ async function runAI(){const s=await getSample();if(!s){aiErr=noAI();renderMain(
 
 Data perkara (JSON):
 ${JSON.stringify(caseForAI(),null,1)}
+
+Pasal KUHAP UU 20/2025 yang relevan (kutip dasar hukum acara HANYA dari daftar ini; bila perlu pasal lain, tulis "perlu dicek"):
+${await kuhapKonteks(KUHAP_Q+" "+draft.tahap+" "+(draft.aktif?.pendapat||[]).map(p=>p.p).join(" ")+" "+(draft.aktif?.uraian||""),25)}
 
 Tugas: nilai perkara ini dan rekomendasikan langkah yang ditempuh penyidik/penyelidik setelah gelar perkara ini. Balas HANYA satu objek JSON dengan bentuk:
 {"ringkasan":"2-3 kalimat inti perkara","rekomendasi_akhir":"1-2 kalimat rekomendasi utama untuk forum","kualifikasi":[{"pasal":"...","unsur":[{"unsur":"...","status":"Terpenuhi|Perlu pendalaman|Belum terpenuhi","alasan":"..."}]}],"alat_bukti":{"ada":["..."],"kurang":["..."],"penilaian":"apakah minimal 2 alat bukti yang sah sudah terpenuhi"},"langkah":[{"tindakan":"...","tujuan":"...","dasar":"dasar hukum","prioritas":"segera|normal|lanjutan","pj":"fungsi pelaksana"}],"opsi":[{"opsi":"...","syarat":"..."}],"risiko":["risiko hukum/praperadilan/HAM"],"kurang_info":["data yang perlu dilengkapi"]}
@@ -386,23 +415,71 @@ Susun 5-10 langkah berurutan. Gunakan nama unsur persis seperti di data pasal.`,
  aiBusy=false;renderMain()}
 async function suggest(){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}
  if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu.";renderMain();return}
- aiBusy=true;aiErr="";renderMain();
- try{const r=await s.json(`${CTX}
+ const lama=pakaiLama(),step=t=>{aiStep=t;const b=$("bSug");if(b)b.textContent=t};aiBusy=true;aiErr="";renderMain();
+ try{step("Memuat KUHP…");await kitab("baru");if(lama)await kitab("lama");
+  const fakta=`Kronologi: ${draft.kronologi}\nJenis perkara: ${draft.kategori||"-"}\nWaktu kejadian: ${draft.tempus||"tidak disebut"}\nAlat bukti: ${draft.saksi}\n${draft.bb}`;
+  step("AI menelusuri (1/2)…");
+  const s1=await s.json(`${CTX}\n\n${fakta}\n\nTugas: identifikasi tindak pidana yang mungkin terjadi. Balas HANYA JSON: {"kata":["5-12 istilah hukum dan kata kunci, mis. penipuan, tipu muslihat"],"pasal_baru":["nomor pasal KUHP UU 1/2023 yang diduga, maks 8"]${lama?`,"pasal_lama":["nomor pasal KUHP lama yang diduga, maks 8"]`:""}}`,{modelTier:"quick"});
+  const kata=[...(s1?.kata||[])].map(String).join(" "),cand=new Map(),add=(k,x)=>x&&cand.set(k+"|"+x.n,[k,x]);
+  for(const n of s1?.pasal_baru||[])add("baru",cariNo("baru",n));
+  for(const x of cari("baru",kata+" "+draft.kronologi+" "+draft.kategori,28,x=>x.k===2))add("baru",x);
+  if(lama){for(const n of s1?.pasal_lama||[])add("lama",cariNo("lama",n));for(const x of cari("lama",kata+" "+draft.kronologi,14,x=>x.k>=2))add("lama",x)}
+  step("AI memilih pasal (2/2)…");
+  const daftar=[...cand.values()].map(([k,x])=>`kitab=${k}\n`+ringkas(x,k)).join("\n\n");
+  const r=await s.json(`${CTX}\n\n${fakta}\nPasal yang sudah dipilih forum: ${draft.pasal.map(p=>p.kode).join(", ")||"belum ada"}\n\nKANDIDAT PASAL (teks dari kitab):\n${daftar}\n\nTugas: pilih 1-4 pasal yang paling tepat disangkakan HANYA dari kandidat di atas (boleh alternatif/kumulatif)${lama?". Peristiwa terjadi sebelum 2 Januari 2026: bila memilih KUHP lama, sebut padanannya di KUHP baru, dan sebaliknya":""}. Uraikan unsur berdasarkan teks pasal tersebut. Balas HANYA array JSON: [{"kitab":"baru|lama","nomor":"492","judul":"nama delik singkat","ancaman":"ancaman pidana menurut teks","unsur":["Setiap Orang","..."],"padanan":"padanan di kitab lain atau kosong","alasan":"mengapa fakta cocok"}]`,{modelTier:"complex"});
+  if(!Array.isArray(r))throw{code:"invalid_json"};
+  draft.saran=r.slice(0,4).map(p=>{const k=p.kitab==="lama"?"lama":"baru",x=cand.get(k+"|"+String(p.nomor||"").replace(/^pasal\s*/i,"").trim())?.[1]||cariNo(k,p.nomor);return x?{...dariKitab(k,x,{judul:String(p.judul||""),ancaman:String(p.ancaman||""),unsur:(p.unsur||[]).map(String),baru:String(p.padanan||"")}),alasan:String(p.alasan||"")}:null}).filter(Boolean);
+  if(!draft.saran.length)throw{code:"invalid_json"};setDirty(true)}
+ catch(e){aiErr=e?.code==="data"?"Pustaka KUHP gagal dimuat — periksa koneksi lalu coba lagi.":errMsg(e)}
+ aiBusy=false;aiStep="";renderMain()}
+/* ---------- Asisten AI rapat ---------- */
+const CEPAT=[["Analisa lengkap kasus ini","Buat analisa lengkap kasus ini untuk forum: posisi kasus singkat, kualifikasi pasal dan unsurnya, kekuatan dan kelemahan pembuktian, langkah-langkah yang harus dilakukan berurutan beserta dasar hukumnya, serta risiko yang perlu diantisipasi."],
+ ["Langkah apa yang harus segera dilakukan?","Langkah apa saja yang harus segera dilakukan penyidik terhadap kasus ini? Urutkan berdasarkan prioritas, sebutkan pelaksana dan dasar hukumnya."],
+ ["Kelemahan pembuktian","Apa kelemahan pembuktian kasus ini saat ini, dan alat bukti apa yang perlu dilengkapi agar memenuhi minimal dua alat bukti yang sah?"],
+ ["Upaya paksa yang tepat","Upaya paksa apa yang sah dan perlu dalam kasus ini (penangkapan, penahanan, penggeledahan, penyitaan, pemblokiran, dll.)? Sebutkan syarat formil dan materiilnya."],
+ ["Keadilan restoratif?","Apakah kasus ini dapat diselesaikan melalui keadilan restoratif? Jelaskan syarat dan pertimbangannya."],
+ ["Rangkum untuk notulen","Rangkum diskusi dan arah keputusan gelar ini dalam beberapa poin singkat yang siap dimasukkan ke notulen."]];
+let asBusy=false,asCtl=null,chatTmp=[];
+const chat=()=>draft?.aktif?(draft.aktif.chat??=[]):chatTmp;
+function asisOpen(on){const a=$("asis");a.hidden=!on;document.body.classList.toggle("asis-on",on);if(on){renderAsis();setTimeout(()=>$("asIn")?.focus(),0)}}
+function renderAsis(){if($("asis").hidden)return;const L=chat(),log=$("asLog");
+ log.innerHTML=!draft?`<p class="hint">Buka atau buat perkara terlebih dahulu. Asisten akan membaca seluruh data perkara yang sedang dibahas.</p>`:
+ (L.length?"":`<p class="hint">Asisten AI ikut dalam rapat gelar perkara <b>${esc(draft.judul)}</b>. Ia membaca kronologi, alat bukti, pasal, pendapat peserta, riwayat gelar, serta teks KUHP dan KUHAP yang relevan. Ajukan pertanyaan, atau pilih salah satu topik di bawah.</p>`)+
+ L.map((m,i)=>`<div class="msg ${m.r}"><small>${m.r==="u"?"Peserta":"Asisten AI"}${m.w?" · "+esc(new Date(m.w).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})):""}</small>${esc(m.t)}${m.r==="a"&&m.t&&!m.busy?`<div class="act"><button data-asnot="${i}">Masukkan ke notulen</button><button data-ascp="${i}">Salin</button></div>`:""}</div>`).join("");
+ log.scrollTop=log.scrollHeight;
+ $("asChips").innerHTML=draft?CEPAT.map(([l],i)=>`<button data-asq="${i}"${asBusy?" disabled":""}>${esc(l)}</button>`).join(""):"";
+ $("asGo").textContent=asBusy?"Berhenti":"Kirim";$("asGo").className=asBusy?"":"p"}
+async function asisKirim(q){q=String(q||"").trim();if(!q||!draft)return;const s=await getSample(),L=chat();
+ L.push({r:"u",t:q,w:new Date().toISOString()});const m={r:"a",t:"Sedang menganalisa…",busy:1,w:new Date().toISOString()};L.push(m);
+ if(!s){m.t=noAI();delete m.busy;renderAsis();return}
+ asBusy=true;asCtl=new AbortController();renderAsis();
+ try{const ref=await kuhapKonteks(q+" "+draft.tahap+" "+KUHAP_Q,18);let kp="";try{await kitab("baru");kp=[...new Map([...draft.pasal.filter(p=>p.kitab==="baru").map(p=>cariNo("baru",p.nomor)),...cari("baru",q,5)].filter(Boolean).map(x=>[x.n,x])).values()].map(x=>ringkas(x,"baru",1200)).join("\n\n")}catch(e){}
+  const ai=draft.aktif?.ai||draft.sesi?.at(-1)?.ai;
+  const RULES=`${CTX}
 
-Kronologi: ${draft.kronologi}
-Waktu kejadian: ${draft.tempus||"tidak disebut"}
-Alat bukti: ${draft.saksi}\n${draft.bb}
-Pasal yang sudah dipilih: ${draft.pasal.map(p=>p.kode).join(", ")||"belum ada"}
+Anda hadir sebagai ASISTEN AI dalam rapat gelar perkara. Peserta (penyidik, atasan penyidik, pengawas, fungsi hukum) bertanya kepada Anda selama rapat. Tugas Anda: membantu menganalisa kasus dan memberi saran langkah konkret yang dapat ditempuh penegak hukum. Aturan menjawab:
+- Jawab langsung, terstruktur (poin bernomor bila berupa langkah), dan ringkas agar mudah dibacakan di rapat.
+- Bedakan fakta dari berkas dengan asumsi atau saran Anda; sebut data yang masih kurang.
+- Sertakan dasar hukum dari teks pasal di bawah bila relevan; bila tidak ada di teks, tulis "perlu dicek".
+- Perhatikan hak tersangka, korban, dan saksi serta risiko praperadilan.
+- Ingatkan bahwa keputusan tetap pada forum gelar bila Anda memberi rekomendasi keputusan.
+- Tulis teks biasa tanpa format Markdown (tanpa tanda **, #, atau tabel).
 
-Sarankan 1-4 pasal yang paling relevan untuk disangkakan (boleh pasal alternatif/kumulatif). Balas HANYA array JSON: [{"kode":"Pasal ... UU/KUHP ...","uu":"...","judul":"...","baru":"padanan KUHP UU 1/2023 bila ada, atau kosong","ancaman":"...","unsur":["..."],"alasan":"mengapa fakta cocok"}]`,{modelTier:"complex"});
- if(!Array.isArray(r))throw{code:"invalid_json"};draft.saran=r.slice(0,4).map(p=>({kode:String(p.kode||""),uu:String(p.uu||""),judul:String(p.judul||""),baru:String(p.baru||""),ancaman:String(p.ancaman||""),unsur:(p.unsur||[]).map(String),alasan:String(p.alasan||"")}));setDirty(true)}
- catch(e){aiErr=errMsg(e)}
- aiBusy=false;renderMain()}
-async function askAI(){const s=await getSample();askTxt=$("askIn").value.trim();if(!askTxt)return;if(!s){askOut=noAI();renderMain();return}
- askBusy=true;askOut="Sedang berpikir…";renderMain();
- try{await s(`${CTX}\n\nData perkara:\n${JSON.stringify(caseForAI())}\n\nPertanyaan forum gelar: ${askTxt}\n\nJawab ringkas dan praktis, sertakan dasar hukum bila ada.`,{modelTier:"complex",cache:false,onText:({text})=>{askOut=text;const o=$("askOut");if(o)o.textContent=text}})}
- catch(e){askOut=(e.text?e.text+"\n\n":"")+errMsg(e)}
- askBusy=false;renderMain()}
+DATA PERKARA (JSON):
+${JSON.stringify(caseForAI())}
+${ai?`\nREKOMENDASI AI SEBELUMNYA: ${ai.rekomendasi_akhir}`:""}
+
+TEKS KUHAP UU 20/2025 YANG MUNGKIN RELEVAN:
+${ref||"(tidak tersedia)"}
+
+TEKS KUHP YANG MUNGKIN RELEVAN:
+${kp||"(tidak tersedia)"}`;
+  const hist=L.slice(0,-1).filter(x=>!x.busy&&x.t).slice(-12).map(x=>({role:x.r==="u"?"user":"assistant",content:x.t}));
+  while(hist.length&&hist[0].role!=="user")hist.shift();
+  const {text}=await s([{role:"user",content:RULES},...hist],{modelTier:"complex",cache:false,signal:asCtl.signal,onText:({text})=>{m.t=text;delete m.busy;renderAsis()}});
+  m.t=text}
+ catch(e){m.t=(e?.text?e.text+"\n\n":"")+(e?.code==="cancelled"?"(dihentikan)":errMsg(e))}
+ delete m.busy;asBusy=false;if(draft?.aktif)setDirty(true);renderAsis()}
 function applyUnsur(){const r=draft.aktif.ai,map={"Terpenuhi":"ok","Perlu pendalaman":"part","Belum terpenuhi":"no"};let n=0;
  for(const k of r.kualifikasi||[]){const p=draft.pasal.find(p=>p.kode===k.pasal)||draft.pasal.find(p=>k.pasal.includes(p.kode)||p.kode.includes(k.pasal));if(!p)continue;
   for(const u of k.unsur||[]){const t=p.unsur.find(x=>x.t===u.unsur);if(t&&map[u.status]){t.s=map[u.status];if(!t.c)t.c=u.alasan||"";n++}}}
@@ -411,10 +488,10 @@ function applyTindak(){const r=draft.aktif.ai;for(const l of r.langkah||[])draft
 
 /* ---------- events ---------- */
 document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&draft){set(k,e.target.value);setDirty(true);if(k==="judul"||k==="noLP"||k==="tahap")renderList();if(e.target.tagName==="SELECT"&&k==="tahap")renderMain()}
- if(e.target.id==="q")renderList();if(e.target.id==="libQ"){libQ=e.target.value;const p=e.target.selectionStart;renderMain();const n=$("libQ");n.focus();n.setSelectionRange(p,p)}if(e.target.id==="askIn")askTxt=e.target.value});
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(dirty)save()}if(e.key==="Enter"&&e.target.dataset?.unew!==undefined){e.preventDefault();addUnsur(+e.target.dataset.unew)}if(e.key==="Enter"&&e.target.id==="askIn")askAI()});
+ if(e.target.id==="q")renderList();if(e.target.id==="pq"){pq=e.target.value;const p=e.target.selectionStart;renderMain();const n=$("pq");n.focus();n.setSelectionRange(p,p)}if(e.target.id==="pk"){pk=e.target.value;renderMain()}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(dirty)save()}if(e.key==="Enter"&&e.target.dataset?.unew!==undefined){e.preventDefault();addUnsur(+e.target.dataset.unew)}if(e.key==="Enter"&&!e.shiftKey&&e.target.id==="asIn"){e.preventDefault();$("asForm").requestSubmit()}});
 function addUnsur(i){const inp=document.querySelector(`[data-unew="${i}"]`),v=inp.value.trim();if(!v)return;draft.pasal[i].unsur.push({t:v,s:"",c:""});setDirty(true);renderMain()}
-function addPasal(p){if(draft.pasal.some(x=>x.kode===p.kode)){toast("Pasal sudah ada");return}draft.pasal.push({kode:p.kode,uu:p.uu,judul:p.judul,baru:p.baru||"",ancaman:p.ancaman,unsur:p.unsur.map(t=>({t,s:"",c:""}))});setDirty(true);renderMain();renderList();toast(p.kode+" ditambahkan")}
+function addPasal(p){if(draft.pasal.some(x=>x.kode===p.kode)){toast("Pasal sudah ada");return}draft.pasal.push({kode:p.kode,uu:p.uu,judul:p.judul,baru:p.baru||"",ancaman:p.ancaman,unsur:(p.unsur||[]).map(t=>typeof t==="string"?{t,s:"",c:""}:t),...(p.teks?{teks:p.teks,kitab:p.kitab,nomor:p.nomor}:{})});setDirty(true);renderMain();renderList();toast(p.kode+" ditambahkan")}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.id;
  if(d.open)return open(d.open);
  if(d.tab){tab=d.tab;renderMain();return}
@@ -428,8 +505,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
  if(d.ulang)return gelarUlang(+d.ulang);
  if(d.dl)return download(+d.dl);
  if(d.cp)return copy(notulenText(draft.sesi[+d.cp]));
- if(id==="bLib"){lib=!lib;renderMain();return}
- if(d.add)return addPasal(LIB.find(p=>p.kode===d.add));
+ if(id==="bLib"){tab="pustaka";pk="baru";renderMain();setTimeout(()=>$("pq")?.focus(),0);return}
+ if(d.padd){const[k,n]=d.padd.split("|"),x=cariNo(k,n);if(x){addPasal(dariKitab(k,x));tab="pasal";renderMain()}return}
+ if(d.uraikan)return uraikan(+d.uraikan);
  if(d.sadd){const p=draft.saran[+d.sadd];addPasal(p);draft.saran.splice(+d.sadd,1);renderMain();return}
  if(id==="bManual"){draft.pasal.push({kode:"Pasal …",uu:"",judul:"",baru:"",ancaman:"",unsur:[]});setDirty(true);renderMain();editPasal(draft.pasal.length-1);return}
  if(d.rmp){if(await ask("Hapus "+draft.pasal[+d.rmp].kode+" dari sangkaan?")){draft.pasal.splice(+d.rmp,1);setDirty(true);renderMain();renderList()}return}
@@ -441,7 +519,12 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
  if(id==="bSug")return suggest();
  if(id==="bAI")return runAI();
  if(id==="bStop"){ctl?.abort();return}
- if(id==="bAsk")return askAI();
+ if(id==="bAsis"||d.asis)return asisOpen($("asis").hidden);
+ if(id==="asX")return asisOpen(false);
+ if(id==="asClr"){if(!chat().length||await ask("Bersihkan percakapan asisten pada sesi ini?")){chat().length=0;if(draft?.aktif)setDirty(true);renderAsis()}return}
+ if(d.asq)return asisKirim(CEPAT[+d.asq][1]);
+ if(d.asnot){const t=chat()[+d.asnot]?.t;if(!draft?.aktif){toast("Mulai sesi gelar untuk menambah notulen");return}draft.aktif.pendapat.push({n:"Asisten AI",p:t});setDirty(true);if(tab==="notulen")renderMain();toast("Ditambahkan ke pendapat peserta di notulen");return}
+ if(d.ascp)return copy(chat()[+d.ascp]?.t||"");
  if(id==="bApplyU")return applyUnsur();
  if(id==="bApplyT")return applyTindak();
  if(id==="bAddO"){draft.aktif.pendapat.push({n:"",p:""});setDirty(true);renderMain();return}
@@ -455,6 +538,7 @@ function editPasal(i){const p=draft.pasal[i],d=$("dlg");
  $("dlgY").onclick=()=>{p.kode=$("mp_k").value.trim()||"Pasal tanpa nama";p.judul=$("mp_j").value.trim();p.ancaman=$("mp_a").value.trim();p.unsur=$("mp_u").value.split("\n").map(s=>s.trim()).filter(Boolean).map(t=>({t,s:"",c:""}));d.close();setDirty(true);renderMain();renderList()};
  $("dlgN").onclick=()=>{d.close();draft.pasal.splice(i,1);renderMain()}}
 $("q").addEventListener("input",renderList);
+$("asForm").addEventListener("submit",e=>{e.preventDefault();if(asBusy){asCtl?.abort();return}const v=$("asIn").value;$("asIn").value="";asisKirim(v)});
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault()}});
 
 /* ---------- boot ---------- */
