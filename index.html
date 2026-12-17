@@ -130,6 +130,7 @@ body.present input,body.present textarea,body.present select{font-size:18px}
  <span class="sp"></span>
  <span id="save">Memuat data…</span>
  <button id="bSave" class="p" disabled>Simpan</button>
+ <button id="bAiSet" hidden>Pengaturan AI</button>
  <button id="bPresent">Mode layar ruangan</button>
 </header>
 <div class="wrap">
@@ -318,13 +319,34 @@ async function download(i){const g=draft.sesi[i],t=notulenText(g);
  else{copy(t)}}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast("Teks notulen disalin")}catch(e){toast("Tidak bisa menyalin di tampilan ini")}}
 
+/* ---------- AI: Claude di claude.ai, atau server sendiri di luar claude.ai ---------- */
+const AIK="gp_ai";
+function aiCfg(){try{return JSON.parse(localStorage.getItem(AIK)||"{}")}catch(e){return{}}}
+const onVercel=location.hostname.endsWith(".vercel.app");
+function noAI(){return window.claude?"AI tidak tersedia di tampilan ini.":"AI belum diatur. Klik “Pengaturan AI” di kanan atas, lalu isi alamat server dan kode akses."}
+function parseJ(t){t=String(t).trim();try{return JSON.parse(t)}catch(e){}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f)try{return JSON.parse(f[1])}catch(e){}
+ const a=Math.min(...["{","["].map(c=>t.indexOf(c)).filter(i=>i>=0)),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}throw{code:"invalid_json",text:t}}
+async function getSample(){const s=await window.claude?.use?.("sample").catch(()=>null);if(s)return s;
+ const c=aiCfg(),url=(c.url||"").trim()||(onVercel?"/api/ai":"");if(!url)return null;
+ const call=async(input,opts={})=>{const prompt=typeof input==="string"?input:input.map(m=>m.content).join("\n\n");let r;
+  try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Kode-Akses":c.kode||""},body:JSON.stringify({prompt}),signal:opts.signal})}
+  catch(e){throw{code:e?.name==="AbortError"?"cancelled":"upstream_error"}}
+  const j=await r.json().catch(()=>({}));if(!r.ok||typeof j.text!=="string")throw{code:j.code||"upstream_error",message:j.message};
+  opts.onText?.({text:j.text,delta:j.text});return{text:j.text,truncated:!!j.truncated}};
+ call.json=async(input,opts)=>parseJ((await call(input,opts)).text);return call}
+function aiSettings(){const c=aiCfg(),d=$("dlg");
+ $("dlgT").innerHTML=`<b>Pengaturan AI</b><br><span class="hint">Di luar claude.ai, fitur AI memakai server Anda sendiri. Pengaturan ini hanya tersimpan di browser ini.</span><br><br><label for="ai_url">Alamat server AI</label><input id="ai_url" type="url" placeholder="https://nama-proyek.vercel.app/api/ai" value="${esc(c.url||"")}"><br><br><label for="ai_kode">Kode akses</label><input id="ai_kode" type="password" autocomplete="off" value="${esc(c.kode||"")}">`;
+ d.showModal();$("dlgY").textContent="Simpan";
+ $("dlgY").onclick=()=>{try{localStorage.setItem(AIK,JSON.stringify({url:$("ai_url").value.trim(),kode:$("ai_kode").value}))}catch(e){}d.close();$("dlgY").textContent="Ya";aiErr="";askOut="";renderMain();toast("Pengaturan AI disimpan")};
+ $("dlgN").onclick=()=>{d.close();$("dlgY").textContent="Ya"}}
+
 /* ---------- AI ---------- */
 function caseForAI(){return{judul:draft.judul,nomor_lp:draft.noLP,tanggal_lp:draft.tglLP,tahap:draft.tahap,jenis:draft.kategori,waktu_kejadian:draft.tempus,tempat:draft.tkp,pelapor:draft.pelapor,korban:draft.korban,terlapor:draft.terlapor,kronologi:draft.kronologi,saksi:draft.saksi,barang_bukti:draft.bb,
  pasal:draft.pasal.map(p=>({pasal:p.kode,uu:p.uu,judul:p.judul,ancaman:p.ancaman,unsur:p.unsur.map(u=>({unsur:u.t,penilaian_forum:ST[u.s||""],catatan:u.c}))})),
  pendapat_peserta:draft.aktif?.pendapat,gelar_sebelumnya:(draft.sesi||[]).map(g=>({ke:g.no,tanggal:g.tanggal,keputusan:g.keputusan,uraian:g.uraian,tindak_lanjut:g.tindak}))}}
 const CTX=`Anda membantu forum gelar perkara di kepolisian Indonesia sebagai analis hukum acara pidana. Gunakan bahasa Indonesia yang formal dan ringkas. Rujuk KUHAP (termasuk Pasal 184 tentang alat bukti), Perkap/Perpol tentang penyidikan tindak pidana, dan Perpol 8/2021 tentang keadilan restoratif bila relevan. Perhatikan bahwa KUHP UU 1/2023 berlaku sejak 2 Januari 2026: tentukan hukum materiil menurut waktu kejadian dan sebutkan padanannya bila perlu. Jangan mengarang fakta, nomor pasal, atau dasar hukum yang tidak Anda yakini; bila ragu, tulis "perlu dicek". Hari ini ${today()}.`;
-function errMsg(e){return({not_granted:"Akses AI tidak diizinkan pada tampilan ini.",rate_limited:"Batas pemakaian AI tercapai — coba lagi beberapa saat lagi.",invalid_json:"Jawaban AI tidak terbaca — coba lagi.",refused:"AI menolak permintaan ini — ubah isi pertanyaan.",session_expired:"Sesi masuk berakhir — masuk kembali.",cancelled:""})[e?.code]??"AI sedang tidak dapat dihubungi — coba lagi."}
-async function runAI(){const s=await window.claude?.use?.("sample");if(!s){aiErr="AI tidak tersedia di tampilan ini.";renderMain();return}
+function errMsg(e){return({not_granted:"Akses AI tidak diizinkan pada tampilan ini.",rate_limited:"Batas pemakaian AI tercapai — coba lagi beberapa saat lagi.",invalid_json:"Jawaban AI tidak terbaca — coba lagi.",refused:"AI menolak permintaan ini — ubah isi pertanyaan.",session_expired:"Sesi masuk berakhir — masuk kembali.",bad_code:"Kode akses AI salah — periksa di Pengaturan AI.",server_config:"Server AI belum lengkap diatur (kunci API / kode akses).",server_key:"Kunci API di server AI tidak valid.",origin:"Alamat web ini belum diizinkan di server AI.",prompt_too_large:"Data perkara terlalu panjang untuk dianalisis sekaligus.",cancelled:""})[e?.code]??"AI sedang tidak dapat dihubungi — coba lagi."}
+async function runAI(){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}
  if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu agar AI dapat menganalisis.";renderMain();return}
  aiBusy=true;aiErr="";ctl=new AbortController();renderMain();
  try{const r=await s.json(`${CTX}
@@ -339,7 +361,7 @@ Susun 5-10 langkah berurutan. Gunakan nama unsur persis seperti di data pasal.`,
  draft.aktif.ai={...r,waktu:new Date().toISOString()};setDirty(true)}
  catch(e){aiErr=errMsg(e)}
  aiBusy=false;renderMain()}
-async function suggest(){const s=await window.claude?.use?.("sample");if(!s){aiErr="AI tidak tersedia di tampilan ini.";renderMain();return}
+async function suggest(){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}
  if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu.";renderMain();return}
  aiBusy=true;aiErr="";renderMain();
  try{const r=await s.json(`${CTX}
@@ -353,7 +375,7 @@ Sarankan 1-4 pasal yang paling relevan untuk disangkakan (boleh pasal alternatif
  if(!Array.isArray(r))throw{code:"invalid_json"};draft.saran=r.slice(0,4).map(p=>({kode:String(p.kode||""),uu:String(p.uu||""),judul:String(p.judul||""),baru:String(p.baru||""),ancaman:String(p.ancaman||""),unsur:(p.unsur||[]).map(String),alasan:String(p.alasan||"")}));setDirty(true)}
  catch(e){aiErr=errMsg(e)}
  aiBusy=false;renderMain()}
-async function askAI(){const s=await window.claude?.use?.("sample");askTxt=$("askIn").value.trim();if(!askTxt)return;if(!s){askOut="AI tidak tersedia di tampilan ini.";renderMain();return}
+async function askAI(){const s=await getSample();askTxt=$("askIn").value.trim();if(!askTxt)return;if(!s){askOut=noAI();renderMain();return}
  askBusy=true;askOut="Sedang berpikir…";renderMain();
  try{await s(`${CTX}\n\nData perkara:\n${JSON.stringify(caseForAI())}\n\nPertanyaan forum gelar: ${askTxt}\n\nJawab ringkas dan praktis, sertakan dasar hukum bila ada.`,{modelTier:"complex",cache:false,onText:({text})=>{askOut=text;const o=$("askOut");if(o)o.textContent=text}})}
  catch(e){askOut=(e.text?e.text+"\n\n":"")+errMsg(e)}
@@ -391,6 +413,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
  if(d.up){const i=+d.up;[draft.pasal[i-1],draft.pasal[i]]=[draft.pasal[i],draft.pasal[i-1]];setDirty(true);renderMain();return}
  if(d.st){const[i,j]=d.st.split(".").map(Number),u=draft.pasal[i].unsur[j];u.s=NEXT[u.s||""];setDirty(true);renderMain();document.querySelector(`[data-st="${d.st}"]`)?.focus();return}
  if(d.uadd)return addUnsur(+d.uadd);
+ if(id==="bAiSet")return aiSettings();
  if(id==="bSug")return suggest();
  if(id==="bAI")return runAI();
  if(id==="bStop"){ctl?.abort();return}
@@ -411,7 +434,8 @@ $("q").addEventListener("input",renderList);
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault()}});
 
 /* ---------- boot ---------- */
-function start(h){if(h?.draft){draft=h.draft;cur=h.cur;tab=h.tab||"kasus";dirty=!!h.dirty}
+function start(h){if(!window.claude)$("bAiSet").hidden=false;
+ if(h?.draft){draft=h.draft;cur=h.cur;tab=h.tab||"kasus";dirty=!!h.dirty}
  renderList();renderMain();setDirty(dirty);
  const timer=setTimeout(()=>{if(!db)fallback()},10000);
  (async()=>{const d=await window.claude?.use?.("db").catch(()=>null);if(!d){clearTimeout(timer);fallback();return}db=d;
