@@ -6,38 +6,15 @@
 //   ALLOWED_ORIGINS    - daftar asal web yang boleh memanggil, dipisah koma
 //                        (bawaan: https://albert2k19.github.io)
 import Anthropic from "@anthropic-ai/sdk";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { guard } from "./_lib.js";
 
-const client = new Anthropic(); // membaca ANTHROPIC_API_KEY
-const ORIGINS = (process.env.ALLOWED_ORIGINS || "https://albert2k19.github.io")
-  .split(",").map((s) => s.trim()).filter(Boolean);
+let client; // dibuat saat pertama dipakai; membaca ANTHROPIC_API_KEY
 const MAX_PROMPT = 200_000; // karakter
 
-const hash = (s) => createHash("sha256").update(String(s)).digest();
-const sameCode = (a, b) => timingSafeEqual(hash(a), hash(b));
-
 export default async function handler(req, res) {
-  const origin = req.headers.origin || "";
-  const sameHost = origin && req.headers.host && origin === `https://${req.headers.host}`;
-  const allowed = !origin || sameHost || ORIGINS.includes(origin);
-  if (origin && allowed) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin");
-  }
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Kode-Akses");
-  res.setHeader("Cache-Control", "no-store");
-
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ code: "method", message: "Gunakan POST." });
-  if (!allowed) return res.status(403).json({ code: "origin", message: "Asal web tidak diizinkan." });
-
-  const kode = process.env.KODE_AKSES;
-  if (!kode || !process.env.ANTHROPIC_API_KEY) {
-    return res.status(500).json({ code: "server_config", message: "Server belum diatur: isi ANTHROPIC_API_KEY dan KODE_AKSES." });
-  }
-  if (!sameCode(req.headers["x-kode-akses"] || "", kode)) {
-    return res.status(401).json({ code: "bad_code", message: "Kode akses salah." });
+  if (!guard(req, res, ["POST"])) return;
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return res.status(500).json({ code: "server_config", message: "Server belum diatur: isi ANTHROPIC_API_KEY." });
   }
 
   const prompt = req.body?.prompt;
@@ -49,6 +26,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    client ??= new Anthropic();
     const stream = client.beta.messages.stream({
       model: "claude-opus-5-5",
       max_tokens: 32000,
