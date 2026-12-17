@@ -50,7 +50,7 @@ main{padding:18px;display:flex;flex-direction:column;gap:16px}
 .chip.r{background:var(--red);color:#fff}
 .hero .act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line)}
-.tabs button{border:0;border-radius:6px 6px 0 0;background:none;white-space:nowrap;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button{border:0;border-radius:6px 6px 0 0;background:none;white-space:nowrap;flex:none;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--red)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -96,6 +96,9 @@ th{font-size:13px;color:var(--mute)}
 .flow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:760px}
 .flow span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:14px;font-weight:600}
 .flow span b{color:var(--red);margin-right:6px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px 18px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--ink)}
+.drop.off{cursor:progress;opacity:.85}
 .note{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;font-size:14px}
 .pre{white-space:pre-wrap}
 dialog{border:0;border-radius:10px;padding:20px;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -265,7 +268,8 @@ function set(k,v){const ps=k.split(".");let o=draft;for(const p of ps.slice(0,-1
 function score(pasal){let t=0,ok=0,part=0,no=0;for(const p of pasal)for(const u of p.unsur){t++;u.s==="ok"?ok++:u.s==="part"?part++:u.s==="no"?no++:0}return{t,ok,part,no}}
 function bar(s){if(!s.t)return"";const w=n=>(n/s.t*100).toFixed(1)+"%";return`<div class="prog" title="Unsur terpenuhi ${s.ok} dari ${s.t}"><i style="width:${w(s.ok)};background:var(--ok)"></i><i style="width:${w(s.part)};background:var(--warn)"></i><i style="width:${w(s.no)};background:var(--red)"></i></div>`}
 
-function renderMain(){renderAsis();const m=$("main");
+function renderMain(){renderMain0();const t=document.querySelector(".tabs"),o=t?.querySelector(".on");if(o&&(o.offsetLeft<t.scrollLeft||o.offsetLeft+o.offsetWidth>t.scrollLeft+t.clientWidth))t.scrollLeft=o.offsetLeft-16}
+function renderMain0(){renderAsis();const m=$("main");
  if(!draft){m.innerHTML=`<div class="empty"><h2>Satu layar untuk seluruh peserta gelar</h2>
  <p class="hint" style="max-width:620px">Pilih perkara di daftar, atau buat perkara baru. Semua yang tersimpan di sini dapat dibuka kembali kapan saja untuk gelar ulang.</p>
  <div class="flow"><span><b>1</b>Paparan kasus</span><span><b>2</b>Pasal &amp; unsur</span><span><b>3</b>Rekomendasi AI</span><span><b>4</b>Notulen &amp; keputusan</span><span><b>5</b>Simpan ke riwayat</span><span><b>6</b>Gelar ulang 1 klik</span></div>
@@ -312,9 +316,9 @@ function vPustaka(){const A=ARR[pk];if(!A){if(!pBusy){pBusy=true;kitab(pk).catch
  ${L.map(x=>`<details class="hist"><summary><b>Pasal ${esc(x.n)}</b> <span class="hint">${esc(x.b)}</span></summary><p class="pre" style="margin:0">${esc(x.t)}</p>${x.p?`<details><summary>Penjelasan</summary><p class="pre hint" style="margin:6px 0 0">${esc(x.p)}</p></details>`:""}${pk!=="kuhap"&&draft?`<div><button data-padd="${pk}|${esc(x.n)}">Jadikan pasal sangkaan</button></div>`:""}</details>`).join("")}</div>`}
 
 function vAI(){const r=draft.aktif?.ai||draft.sesi?.at(-1)?.ai,old=!draft.aktif?.ai&&r;
- return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Rekomendasi langkah penegakan hukum</h3>
+ return vBerkas()+`<div class="sec" style="margin-top:28px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Rekomendasi langkah penegakan hukum</h3>
  <div style="display:flex;gap:8px">${aiBusy?`<button id="bStop">Hentikan</button>`:""}<button class="p" id="bAI"${aiBusy||!draft.aktif?" disabled":""}>${aiBusy?"AI sedang menganalisis…":r?"Analisis ulang":"Minta rekomendasi AI"}</button></div></div>
- <p class="hint">AI membaca kronologi, alat bukti, pasal beserta penilaian unsurnya, dan pendapat peserta, lalu menyusun langkah yang dapat ditempuh penyidik.${draft.aktif?"":" Mulai sesi gelar untuk meminta analisis baru."}</p>
+ <p class="hint">AI membaca kronologi, alat bukti, catatan berkas perkara, pasal beserta penilaian unsurnya, dan pendapat peserta, lalu menyusun langkah yang dapat ditempuh penyidik.${draft.aktif?"":" Mulai sesi gelar untuk meminta analisis baru."}</p>
  ${aiErr&&tab==="ai"?`<p class="note">${esc(aiErr)}</p>`:""}
  ${r?`<div class="aibox">${old?`<p class="note">Rekomendasi dari gelar sebelumnya (${fmt(draft.sesi.at(-1).tanggal)}).</p>`:""}
  <div><label>Rekomendasi utama</label><div class="rek">${esc(r.rekomendasi_akhir)}</div></div>
@@ -327,7 +331,7 @@ function vAI(){const r=draft.aktif?.ai||draft.sesi?.at(-1)?.ai,old=!draft.aktif?
  ${r.kurang_info?.length?`<div><h3 style="margin-bottom:6px">Informasi yang perlu dilengkapi</h3><ul>${r.kurang_info.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
  ${draft.aktif?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bApplyU">Terapkan penilaian unsur ke pasal</button><button id="bApplyT">Jadikan tindak lanjut di notulen</button></div>`:""}
  <p class="warnline">Dibuat AI ${r.waktu?"pada "+esc(new Date(r.waktu).toLocaleString("id-ID")):""} sebagai bahan pertimbangan. Keputusan tetap berada pada forum gelar dan penyidik.</p></div>`:""}
- <div class="sec" style="margin-top:6px"><p class="hint">Ingin bertanya atau berdiskusi dengan AI selama rapat? Buka <button class="g" data-asis="1" style="padding:0 6px;min-height:32px;text-decoration:underline">Asisten AI rapat</button> — AI ikut membaca seluruh kasus dan menjawab pertanyaan peserta.</p></div></div>`}
+ <div class="sec" style="margin-top:6px"><p class="hint">Ingin bertanya atau berdiskusi dengan AI selama rapat? Buka <button class="g" data-asis="1" style="padding:0 6px;min-height:32px;text-decoration:underline">Asisten AI rapat</button> — AI ikut membaca seluruh kasus dan berkasnya, lalu menjawab pertanyaan peserta.</p></div></div>`}
 
 function vNotulen(){const a=draft.aktif;
  if(!a)return`<div class="empty" style="padding:30px"><h3>Tidak ada sesi gelar yang terbuka</h3><p class="hint">Hasil gelar terakhir sudah tersimpan di Riwayat. Klik “Gelar ulang” untuk membuka sesi baru dengan data sebelumnya.</p><button class="p" id="bUlang2">${draft.sesi?.length?"Gelar ulang":"Mulai gelar"}</button></div>`;
@@ -348,12 +352,12 @@ function vRiwayat(){const S=draft.sesi||[];
  <p><b>Pasal saat itu:</b> ${esc((g.pasal||[]).map(p=>p.kode+" ("+score([p]).ok+"/"+p.unsur.length+" unsur)").join("; ")||"—")}</p></div>
  <div>${g.pendapat?.length?`<p><b>Pendapat peserta</b></p><ul>${g.pendapat.map(p=>`<li><b>${esc(p.n)}:</b> ${esc(p.p)}</li>`).join("")}</ul>`:""}<p><b>Uraian keputusan</b></p><p class="pre">${esc(g.uraian||"—")}</p>
  ${g.tindak?.length?`<p><b>Tindak lanjut</b></p><ul>${g.tindak.map(t=>`<li>${esc(t.t)} — ${esc(t.pj||"?")} · ${fmt(t.d)}</li>`).join("")}</ul>`:""}
- ${g.ai?`<p><b>Rekomendasi AI saat itu:</b> ${esc(g.ai.rekomendasi_akhir)}</p>`:""}</div></div>
+ ${g.ai?`<p><b>Rekomendasi AI saat itu:</b> ${esc(g.ai.rekomendasi_akhir)}</p>`:""}${g.analisaBerkas?`<p><b>Analisa berkas saat itu:</b> ${esc(g.analisaBerkas.ringkasan)}</p>`:""}</div></div>
  ${g.chat?.length?`<details><summary>Percakapan dengan Asisten AI (${g.chat.filter(m=>m.r==="u").length} pertanyaan)</summary>${g.chat.map(m=>`<div class="msg ${m.r}" style="margin-top:8px"><small>${m.r==="u"?"Peserta":"Asisten AI"}</small>${esc(m.t)}</div>`).join("")}</details>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap">${!draft.aktif?`<button data-ulang="${i}">Gelar ulang dari sesi ini</button>`:""}<button data-dl="${i}">Unduh notulen</button><button data-cp="${i}">Salin teks notulen</button></div></details>`}).join(""):`<p class="hint">Belum ada hasil gelar tersimpan. Setelah sesi selesai, klik “Simpan hasil gelar”.</p>`}</div>`}
 
 /* ---------- notulen export ---------- */
-function notulenText(g){return[`NOTULEN GELAR PERKARA KE-${g.no}`,`Perkara: ${draft.judul}`,`Nomor LP: ${draft.noLP||"-"}`,`Tanggal gelar: ${g.tanggal}`,`Jenis: ${g.jenis}`,`Tahap: ${g.tahap}`,`Pimpinan: ${g.pimpinan||"-"}`,``,`PESERTA`,g.peserta||"-",``,`KRONOLOGI`,draft.kronologi||"-",``,`PASAL YANG DISANGKAKAN`,...(g.pasal||[]).flatMap(p=>[`${p.kode} — ${p.judul}`,...p.unsur.map(u=>`  - ${u.t}: ${ST[u.s||""]}${u.c?" ("+u.c+")":""}`)]),``,`PENDAPAT PESERTA`,...(g.pendapat||[]).map(p=>`- ${p.n}: ${p.p}`),``,`KEPUTUSAN: ${g.keputusan||"-"}`,g.uraian||"",``,`TINDAK LANJUT`,...(g.tindak||[]).map(t=>`- ${t.t} | ${t.pj||"-"} | ${t.d||"-"}`),...(g.chat?.length?[``,`PERCAKAPAN DENGAN ASISTEN AI`,...g.chat.map(m=>(m.r==="u"?"Peserta: ":"Asisten AI: ")+m.t)]:[]),...(g.ai?[``,`REKOMENDASI AI (bahan pertimbangan)`,g.ai.rekomendasi_akhir,...(g.ai.langkah||[]).map((l,i)=>`${i+1}. ${l.tindakan}${l.dasar?" — "+l.dasar:""}`)]:[])].join("\n")}
+function notulenText(g){return[`NOTULEN GELAR PERKARA KE-${g.no}`,`Perkara: ${draft.judul}`,`Nomor LP: ${draft.noLP||"-"}`,`Tanggal gelar: ${g.tanggal}`,`Jenis: ${g.jenis}`,`Tahap: ${g.tahap}`,`Pimpinan: ${g.pimpinan||"-"}`,``,`PESERTA`,g.peserta||"-",``,`KRONOLOGI`,draft.kronologi||"-",``,`PASAL YANG DISANGKAKAN`,...(g.pasal||[]).flatMap(p=>[`${p.kode} — ${p.judul}`,...p.unsur.map(u=>`  - ${u.t}: ${ST[u.s||""]}${u.c?" ("+u.c+")":""}`)]),``,`PENDAPAT PESERTA`,...(g.pendapat||[]).map(p=>`- ${p.n}: ${p.p}`),``,`KEPUTUSAN: ${g.keputusan||"-"}`,g.uraian||"",``,`TINDAK LANJUT`,...(g.tindak||[]).map(t=>`- ${t.t} | ${t.pj||"-"} | ${t.d||"-"}`),...(g.chat?.length?[``,`PERCAKAPAN DENGAN ASISTEN AI`,...g.chat.map(m=>(m.r==="u"?"Peserta: ":"Asisten AI: ")+m.t)]:[]),...(g.analisaBerkas?[``,`ANALISA BERKAS OLEH AI (bahan pertimbangan)`,g.analisaBerkas.ringkasan,...(g.analisaBerkas.kekurangan_berkas||[]).map(x=>`- Kekurangan: ${x}`),...(g.analisaBerkas.inkonsistensi||[]).map(x=>`- Tidak konsisten: ${x.hal}`)]:[]),...(g.ai?[``,`REKOMENDASI AI (bahan pertimbangan)`,g.ai.rekomendasi_akhir,...(g.ai.langkah||[]).map((l,i)=>`${i+1}. ${l.tindakan}${l.dasar?" — "+l.dasar:""}`)]:[])].join("\n")}
 async function download(i){const g=draft.sesi[i],t=notulenText(g);
  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Notulen gelar ke-${g.no}</title><style>body{font:14px/1.6 Arial,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;white-space:pre-wrap}</style></head><body>${esc(t)}</body></html>`;
  const dl=await window.claude?.use?.("downloads").catch(()=>null);
@@ -370,12 +374,13 @@ function parseJ(t){t=String(t).trim();try{return JSON.parse(t)}catch(e){}const f
  const a=Math.min(...["{","["].map(c=>t.indexOf(c)).filter(i=>i>=0)),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}throw{code:"invalid_json",text:t}}
 async function getSample(){const s=await window.claude?.use?.("sample").catch(()=>null);if(s)return s;
  const c=aiCfg(),base=srvBase();if(!base)return null;const url=base+"/api/ai";
- const call=async(input,opts={})=>{const body=typeof input==="string"?{prompt:input}:{messages:input};if(opts.modelTier==="quick")body.effort="low";let r;
+ const call=async(input,opts={})=>{const body=typeof input==="string"?{prompt:input}:{messages:input};if(opts.modelTier==="quick")body.effort="low";if(opts.images?.length)body.images=await Promise.all(opts.images.map(async b=>({media_type:b.type||"image/jpeg",data:await b64(b)})));let r;
   try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Kode-Akses":c.kode||""},body:JSON.stringify(body),signal:opts.signal})}
   catch(e){throw{code:e?.name==="AbortError"?"cancelled":"upstream_error"}}
   const j=await r.json().catch(()=>({}));if(!r.ok||typeof j.text!=="string")throw{code:j.code||"upstream_error",message:j.message};
   opts.onText?.({text:j.text,delta:j.text});return{text:j.text,truncated:!!j.truncated}};
- call.json=async(input,opts)=>parseJ((await call(input,opts)).text);return call}
+ call.json=async(input,opts)=>parseJ((await call(input,opts)).text);call.limits=async()=>({images:20});return call}
+function b64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(b)})}
 function aiSettings(){const c=aiCfg(),d=$("dlg");
  $("dlgT").innerHTML=`<b>Pengaturan server</b><br><span class="hint">Di luar claude.ai, AI dan data bersama memakai server Anda sendiri. Pengaturan ini hanya tersimpan di browser ini.</span><br><br><label for="ai_url">Alamat server</label><input id="ai_url" type="url" placeholder="https://nama-proyek.vercel.app" value="${esc(c.url||"")}"><br><br><label for="ai_kode">Kode akses</label><input id="ai_kode" type="password" autocomplete="off" value="${esc(c.kode||"")}">`;
  d.showModal();$("dlgY").textContent="Simpan";
@@ -386,7 +391,7 @@ function aiSettings(){const c=aiCfg(),d=$("dlg");
 /* ---------- AI ---------- */
 function caseForAI(){return{judul:draft.judul,nomor_lp:draft.noLP,tanggal_lp:draft.tglLP,tahap:draft.tahap,jenis:draft.kategori,waktu_kejadian:draft.tempus,tempat:draft.tkp,pelapor:draft.pelapor,korban:draft.korban,terlapor:draft.terlapor,kronologi:draft.kronologi,saksi:draft.saksi,barang_bukti:draft.bb,
  pasal:draft.pasal.map(p=>({pasal:p.kode,uu:p.uu,judul:p.judul,ancaman:p.ancaman,teks_pasal:p.teks||undefined,unsur:p.unsur.map(u=>({unsur:u.t,penilaian_forum:ST[u.s||""],catatan:u.c}))})),
- pendapat_peserta:draft.aktif?.pendapat,gelar_sebelumnya:(draft.sesi||[]).map(g=>({ke:g.no,tanggal:g.tanggal,keputusan:g.keputusan,uraian:g.uraian,tindak_lanjut:g.tindak}))}}
+ berkas:draft.berkas?.length?berkasForAI():undefined,analisa_berkas:draft.aktif?.analisaBerkas?{ringkasan:draft.aktif.analisaBerkas.ringkasan,kekurangan:draft.aktif.analisaBerkas.kekurangan_berkas,inkonsistensi:draft.aktif.analisaBerkas.inkonsistensi}:undefined,pendapat_peserta:draft.aktif?.pendapat,gelar_sebelumnya:(draft.sesi||[]).map(g=>({ke:g.no,tanggal:g.tanggal,keputusan:g.keputusan,uraian:g.uraian,tindak_lanjut:g.tindak}))}}
 const CTX=`Anda membantu forum gelar perkara di kepolisian Indonesia sebagai analis hukum pidana dan hukum acara pidana. Gunakan bahasa Indonesia yang formal dan ringkas. Hukum yang berlaku sejak 2 Januari 2026: KUHP UU 1/2023 sebagaimana diubah UU 1/2026 (Penyesuaian Pidana) dan KUHAP UU 20/2025 yang menggantikan UU 8/1981. Untuk peristiwa sebelum 2 Januari 2026 perhatikan ketentuan peralihan (antara lain Pasal 3 KUHP: diterapkan aturan yang paling menguntungkan). Bila teks pasal disertakan, dasarkan analisis pada teks itu. Jangan mengarang fakta, nomor pasal, atau dasar hukum; bila ragu tulis "perlu dicek". Hari ini ${today()}.`;
 function errMsg(e){return({not_granted:"Akses AI tidak diizinkan pada tampilan ini.",rate_limited:"Batas pemakaian AI tercapai — coba lagi beberapa saat lagi.",invalid_json:"Jawaban AI tidak terbaca — coba lagi.",refused:"AI menolak permintaan ini — ubah isi pertanyaan.",session_expired:"Sesi masuk berakhir — masuk kembali.",bad_code:"Kode akses salah — periksa di Pengaturan server.",server_config:"Server AI belum lengkap diatur (kunci API / kode akses).",server_key:"Kunci API di server AI tidak valid.",origin:"Alamat web ini belum diizinkan di server AI.",prompt_too_large:"Data perkara terlalu panjang untuk dianalisis sekaligus.",cancelled:""})[e?.code]??"AI sedang tidak dapat dihubungi — coba lagi."}
 async function kuhapKonteks(q,n){try{await kitab("kuhap")}catch(e){return""}return cari("kuhap",q,n).map(x=>ringkas(x,"kuhap",1200)).join("\n\n")}
@@ -396,7 +401,7 @@ async function uraikan(i){const s=await getSample();if(!s){aiErr=noAI();renderMa
   if(!Array.isArray(r)||!r.length)throw{code:"invalid_json"};p.unsur=r.slice(0,12).map(t=>({t:String(t),s:"",c:""}));setDirty(true)}
  catch(e){aiErr=errMsg(e)}aiBusy=false;renderMain()}
 async function runAI(){const s=await getSample();if(!s){aiErr=noAI();renderMain();return}
- if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu agar AI dapat menganalisis.";renderMain();return}
+ if(!draft.kronologi.trim()&&!draft.berkas?.length){aiErr="Isi kronologi kasus atau unggah berkas perkara terlebih dahulu agar AI dapat menganalisis.";renderMain();return}
  aiBusy=true;aiErr="";ctl=new AbortController();renderMain();
  try{const r=await s.json(`${CTX}
 
@@ -432,19 +437,151 @@ async function suggest(){const s=await getSample();if(!s){aiErr=noAI();renderMai
   if(!draft.saran.length)throw{code:"invalid_json"};setDirty(true)}
  catch(e){aiErr=e?.code==="data"?"Pustaka KUHP gagal dimuat — periksa koneksi lalu coba lagi.":errMsg(e)}
  aiBusy=false;aiStep="";renderMain()}
+/* ---------- Berkas perkara: unggah, AI membaca, AI menganalisa ---------- */
+let bkBusy=null,bkCtl=null,bkErr="",pdfLib=null;
+const BK_TEXT=45000,BK_IMG=6,BK_IMGBYTES=2600000;
+async function loadPdf(){if(!pdfLib){pdfLib=await import(new URL("vendor/pdfjs/pdf.min.mjs",document.baseURI).href);pdfLib.GlobalWorkerOptions.workerSrc=new URL("vendor/pdfjs/pdf.worker.min.mjs",document.baseURI).href}return pdfLib}
+function toJpeg(src,w,h){const sc=Math.min(1,1568/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));
+ const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);return{c,x,sc,done:()=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no({code:"render"}),"image/jpeg",.72))}}
+async function pdfPageImg(pg){const v0=pg.getViewport({scale:1}),sc=Math.min(2.5,1568/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc});
+ const c=document.createElement("canvas");c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+ await pg.render({canvasContext:x,viewport:v,canvas:c}).promise;return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no({code:"render"}),"image/jpeg",.72))}
+async function imgFile(f){const bm=await createImageBitmap(f);const j=toJpeg(null,bm.width,bm.height);j.x.drawImage(bm,0,0,j.c.width,j.c.height);bm.close?.();return j.done()}
+async function unzipEntry(buf,name){const d=new DataView(buf),u=new Uint8Array(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(d.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw{code:"format"};let p=d.getUint32(e+16,true);const n=d.getUint16(e+10,true);
+ for(let k=0;k<n;k++){const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),fl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),off=d.getUint32(p+42,true);
+  const fn=new TextDecoder().decode(u.subarray(p+46,p+46+fl));
+  if(fn===name){const s=off+30+d.getUint16(off+26,true)+d.getUint16(off+28,true),raw=u.subarray(s,s+cs);
+   if(m===0)return new TextDecoder().decode(raw);
+   return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
+  p+=46+fl+xl+cl}throw{code:"format"}}
+async function docxText(f){const xml=await unzipEntry(await f.arrayBuffer(),"word/document.xml");
+ return xml.replace(/<w:tab\/>/g,"\t").replace(/<w:br[^>]*\/>/g,"\n").replace(/<\/w:p>/g,"\n").replace(/<[^>]+>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim()}
+function potongTeks(t,hal0=1){const U=[];t=String(t||"").trim();if(!t)return U;for(let i=0,k=0;i<t.length;k++){let j=Math.min(t.length,i+12000);if(j<t.length){const q=t.lastIndexOf("\n",j);if(q>i+6000)j=q}U.push({hal:hal0+k,text:t.slice(i,j),bagian:1});i=j}return U}
+// Ubah satu file menjadi daftar halaman: {hal,text} atau {hal,img:Blob}
+async function halamanFile(f,prog,signal){const n=f.name.toLowerCase();
+ if(f.type==="application/pdf"||n.endsWith(".pdf")){const lib=await loadPdf(),task=lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}),doc=await task.promise,U=[];
+  try{for(let i=1;i<=doc.numPages;i++){if(signal?.aborted)throw{code:"cancelled"};prog(`Menyiapkan halaman ${i}/${doc.numPages}`);const pg=await doc.getPage(i);
+   const t=(await pg.getTextContent()).items.map(x=>(x.str||"")+(x.hasEOL?"\n":" ")).join("").replace(/[ \t]+/g," ").trim();
+   U.push(t.replace(/\s/g,"").length>=150?{hal:i,text:t}:{hal:i,img:await pdfPageImg(pg),text:t});pg.cleanup()}}finally{task.destroy()}return U}
+ if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|heic)$/.test(n))return[{hal:1,img:await imgFile(f)}];
+ if(n.endsWith(".docx"))return potongTeks(await docxText(f));
+ if(/^text\//.test(f.type)||/\.(txt|md|csv)$/.test(n))return potongTeks(await f.text());
+ throw{code:"format"}}
+function kelompok(U,maxImg){const B=[];let b=null;
+ for(const u of U){const img=u.img&&maxImg>0;const tl=img?0:(u.text||"").length,isz=img?u.img.size:0;
+  if(!b||b.tl+tl>BK_TEXT||(img&&(b.imgs.length>=maxImg||b.isz+isz>BK_IMGBYTES))){b={u:[],imgs:[],tl:0,isz:0};B.push(b)}
+  b.u.push(u);b.tl+=tl;if(img){b.imgs.push(u.img);b.isz+=isz}}return B}
+const BK_JENIS="Laporan Polisi|BAP Saksi|BAP Ahli|BAP Tersangka|BAP Konfrontasi|Surat Perintah|Berita Acara Penyitaan|Berita Acara Penggeledahan|Berita Acara Penangkapan/Penahanan|Visum/Hasil Lab|Dokumen Bukti|Resume|Surat/Korespondensi|Lainnya";
+async function bacaBatch(s,nama,b){const imgU=b.u.filter(u=>u.img&&b.imgs.includes(u.img)),txt=b.u.filter(u=>!imgU.includes(u));
+ const pr=`${CTX}
+
+Anda membaca sebagian BERKAS PERKARA bernama "${nama}". Tugas Anda mencatat isinya secara setia untuk forum gelar perkara. ${imgU.length?`Gambar terlampir adalah halaman hasil scan/foto, berurutan: ${imgU.map((u,i)=>`gambar ${i+1} = halaman ${u.hal}`).join(", ")}.`:""}
+${txt.length?`\nTEKS HALAMAN:\n${txt.map(u=>`[${u.bagian?"Bagian":"Halaman"} ${u.hal}]${u.img?" (gambar tidak dapat dibaca di tampilan ini; hanya teks yang ada)":""}\n${u.text||"(kosong)"}`).join("\n\n")}`:""}
+
+Kelompokkan isi per dokumen (misalnya satu BAP saksi = satu dokumen). Untuk tiap dokumen catat jenis, judul, halaman, tanggal, pihak (nama yang diperiksa/pembuat), ringkasan isi, dan poin-poin fakta penting: keterangan kunci (kutip singkat bila penting), nama, tanggal, waktu, tempat, jumlah uang, barang, nomor surat. Jangan menambahkan fakta yang tidak tertulis. Bila halaman tidak terbaca, sebutkan di poin.
+Balas HANYA JSON: {"dokumen":[{"jenis":"${BK_JENIS}","judul":"...","halaman":"mis. 3-5","tanggal":"","pihak":"","ringkasan":"2-5 kalimat","poin":["..."]}]}`;
+ const r=await s.json(pr,{modelTier:"default",signal:bkCtl?.signal,...(imgU.length?{images:b.imgs}:{})});
+ const D=Array.isArray(r)?r:r?.dokumen;if(!Array.isArray(D))throw{code:"invalid_json"};
+ return D.filter(d=>d&&typeof d==="object").map(d=>({jenis:String(d.jenis||"Lainnya").slice(0,60),judul:String(d.judul||"").slice(0,200),halaman:String(d.halaman||"").slice(0,30),tanggal:String(d.tanggal||"").slice(0,40),pihak:String(d.pihak||"").slice(0,120),ringkasan:String(d.ringkasan||"").slice(0,1500),poin:(Array.isArray(d.poin)?d.poin:[]).slice(0,25).map(x=>String(x).slice(0,400))}))}
+async function unggahBerkas(files){files=[...files||[]];if(!files.length||!draft||bkBusy)return;const s=await getSample();if(!s){bkErr=noAI();renderMain();return}
+ const big=files.find(f=>f.size>80e6);if(big){bkErr=`File “${big.name}” lebih dari 80 MB — pecah menjadi beberapa file.`;renderMain();return}
+ let maxImg=0;try{const L=await s.limits?.();maxImg=L?.images===true?BK_IMG:typeof L?.images==="number"?Math.min(BK_IMG,L.images):0}catch(e){}
+ const caseId=draft.id;bkErr="";bkCtl=new AbortController();const hasil=[];
+ const prog=t=>{bkBusy.t=t;const el=$("bkProg");if(el)el.textContent=t;else renderMain()};
+ bkBusy={t:"Menyiapkan…",nama:""};renderMain();
+ try{for(const f of files){bkBusy.nama=f.name;const U=await halamanFile(f,prog,bkCtl.signal);
+   if(!U.length){hasil.push({nama:f.name,error:"Tidak ada isi yang dapat dibaca"});continue}
+   const B=kelompok(U,maxImg),dok=[];let gagal=[],done=0,putus=false;
+   const kerja=async b=>{if(bkCtl.signal.aborted)return;try{dok.push({urut:b.u[0].hal,d:await bacaBatch(s,f.name,b)})}catch(e){if(e?.code==="cancelled"||bkCtl.signal.aborted){putus=true;return}if(e?.code==="not_granted"||e?.code==="bad_code")throw e;gagal.push(...b.u.map(u=>u.hal))}
+    done++;prog(`AI membaca “${f.name}”: bagian ${done}/${B.length}`)};
+   prog(`AI membaca “${f.name}”: bagian 0/${B.length}`);
+   for(let i=0;i<B.length;i+=2)await Promise.all(B.slice(i,i+2).map(kerja));
+   const tanpaGambar=maxImg?0:U.filter(u=>u.img).length;
+   hasil.push({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nama:f.name.slice(0,160),ukuran:f.size,hal:U.at(-1).hal,bagian:!!U[0].bagian,scan:U.filter(u=>u.img).length,waktu:new Date().toISOString(),
+    dokumen:dok.sort((a,b)=>a.urut-b.urut).flatMap(x=>x.d),gagal:gagal.sort((a,b)=>a-b),parsial:putus||bkCtl.signal.aborted,tanpaGambar});
+   if(bkCtl.signal.aborted)break}}
+ catch(e){console.error("berkas",e);bkErr=e?.code==="format"?"Format file tidak didukung. Gunakan PDF, DOCX, TXT, atau foto (JPG/PNG).":e?.code==="cancelled"?"":errMsg(e)}
+ const ok=hasil.filter(h=>h.dokumen);const msgs=hasil.filter(h=>h.error).map(h=>`${h.nama}: ${h.error}`);if(msgs.length)bkErr=[bkErr,...msgs].filter(Boolean).join(" · ");
+ bkBusy=null;bkCtl=null;
+ if(ok.length){if(draft?.id===caseId){(draft.berkas??=[]).push(...ok);setDirty(true);renderMain();await save()}
+  else{const c=cases.find(x=>x.id===caseId);if(c){const cc=clone(c);(cc.berkas??=[]).push(...ok);try{await persist(cc);toast("Catatan berkas disimpan ke perkara “"+cc.judul+"”")}catch(e){toast("Gagal menyimpan catatan berkas")}}}}
+ renderMain()}
+function berkasForAI(maxc=90000){const B=(draft.berkas||[]).map(b=>({file:b.nama,halaman:b.hal,dokumen:b.dokumen.map(d=>({jenis:d.jenis,judul:d.judul,hal:d.halaman,tanggal:d.tanggal||undefined,pihak:d.pihak||undefined,ringkasan:d.ringkasan,poin:d.poin}))}));
+ let j=JSON.stringify(B);if(j.length<=maxc)return B;
+ for(const k of[8,4,2,0]){for(const b of B)for(const d of b.dokumen)d.poin=(d.poin||[]).slice(0,k);j=JSON.stringify(B);if(j.length<=maxc)return B}
+ for(const b of B)for(const d of b.dokumen)d.ringkasan=String(d.ringkasan).slice(0,300);return B}
+async function analisaBerkas(){const s=await getSample();if(!s){bkErr=noAI();renderMain();return}
+ if(!draft.berkas?.length){bkErr="Unggah berkas perkara terlebih dahulu.";renderMain();return}
+ bkBusy={t:"AI menganalisa berkas…",analisa:1};bkErr="";bkCtl=new AbortController();renderMain();
+ try{const isi=draft.berkas.flatMap(b=>b.dokumen.map(d=>d.ringkasan+" "+d.poin.join(" "))).join(" ");
+  let kp="";try{await kitab("baru");kp=[...new Map([...draft.pasal.filter(p=>p.kitab==="baru").map(p=>cariNo("baru",p.nomor)),...cari("baru",draft.kronologi+" "+draft.kategori+" "+isi.slice(0,6000),8)].filter(Boolean).map(x=>[x.n,x])).values()].map(x=>ringkas(x,"baru",1500)).join("\n\n")}catch(e){}
+  const r=await s.json(`${CTX}
+
+Forum gelar perkara mengunggah BERKAS PERKARA. Catatan isi berkas (hasil pembacaan AI per dokumen) termasuk dalam data perkara berikut, pada kolom "berkas".
+
+DATA PERKARA (JSON):
+${JSON.stringify(caseForAI())}
+
+TEKS KUHP (UU 1/2023 jo. UU 1/2026) YANG MUNGKIN RELEVAN:
+${kp||"(tidak tersedia)"}
+
+TEKS KUHAP UU 20/2025 YANG MUNGKIN RELEVAN:
+${await kuhapKonteks(KUHAP_Q+" berkas perkara petunjuk kelengkapan "+draft.tahap,22)}
+
+Tugas: analisa berkas perkara ini secara menyeluruh untuk forum gelar. Uji fakta dalam berkas terhadap unsur pasal, nilai kecukupan alat bukti, temukan keterangan yang saling bertentangan, dan sebut kekurangan berkas (formil dan materiil) beserta langkah melengkapinya. Rujuk dokumen dan halaman sebagai sumber. Dasar hukum hanya dari teks di atas; selain itu tulis "perlu dicek".
+Balas HANYA satu objek JSON:
+{"ringkasan":"posisi kasus menurut berkas, 3-5 kalimat","kronologi":"kronologi peristiwa tersusun dari berkas, beberapa paragraf","saksi":"daftar saksi/ahli/tersangka yang sudah diperiksa dan inti keterangannya, satu per baris","barang_bukti":"daftar barang bukti dan dokumen, satu per baris","fakta_kunci":[{"fakta":"...","sumber":"dokumen, hal."}],"unsur":[{"pasal":"kode pasal seperti di data","unsur":"...","status":"Terpenuhi|Perlu pendalaman|Belum terpenuhi","bukti":"rujukan berkas"}],"alat_bukti":{"ada":["..."],"kurang":["..."],"penilaian":"..."},"inkonsistensi":[{"hal":"...","sumber":"..."}],"kekurangan_berkas":["..."],"saran":[{"tindakan":"...","dasar":"...","prioritas":"segera|normal|lanjutan","pj":"fungsi pelaksana"}],"pertanyaan_pendalaman":["pertanyaan untuk saksi/tersangka/ahli"],"pasal_lain":[{"pasal":"...","alasan":"..."}]}`,{modelTier:"complex",signal:bkCtl.signal,cache:false});
+  if(!r||typeof r!=="object"||!r.ringkasan)throw{code:"invalid_json"};
+  draft.aktif.analisaBerkas={...r,waktu:new Date().toISOString(),dari:draft.berkas.map(b=>b.nama)};setDirty(true)}
+ catch(e){bkErr=errMsg(e)}
+ bkBusy=null;bkCtl=null;renderMain()}
+async function isiDariBerkas(){const r=draft.aktif?.analisaBerkas;if(!r)return;const F=[["kronologi","kronologi"],["saksi","saksi"],["bb","barang_bukti"]].filter(([k,a])=>r[a]);
+ const ada=F.some(([k])=>String(draft[k]||"").trim());const ganti=ada?await ask("Kronologi, saksi, atau barang bukti sudah berisi. Ganti dengan versi dari berkas? (Batal = hanya isi kolom yang masih kosong)"):true;
+ let n=0;for(const[k,a]of F){const v=Array.isArray(r[a])?r[a].join("\n"):String(r[a]);if(ganti||!String(draft[k]||"").trim()){draft[k]=v;n++}}
+ setDirty(true);toast(n?n+" kolom ikhtisar kasus diisi dari berkas":"Tidak ada kolom yang diubah");if(n){tab="kasus";renderMain()}}
+function vBerkas(){const B=draft.berkas||[],r=draft.aktif?.analisaBerkas||draft.sesi?.at(-1)?.analisaBerkas,old=!draft.aktif?.analisaBerkas&&r,busy=!!bkBusy;
+ return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Berkas perkara</h3>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${busy?`<button id="bkStop">Hentikan</button>`:""}${B.length?`<button class="p" id="bkAn"${busy||!draft.aktif?" disabled":""}>${bkBusy?.analisa?"AI sedang menganalisa…":r&&!old?"Analisa ulang berkas":"Analisa berkas dengan AI"}</button>`:""}</div></div>
+ <label class="drop${busy?" off":""}" id="bkDrop"><input type="file" id="bkFile" multiple accept=".pdf,.docx,.txt,.md,image/*"${busy?" disabled":""} hidden>
+ <b>${busy?esc(bkBusy.analisa?"AI sedang menganalisa berkas":"AI sedang membaca berkas"):"Unggah berkas perkara"}</b>
+ <span class="hint" id="bkProg">${busy?esc(bkBusy.t):"Klik atau seret file ke sini: PDF (termasuk hasil scan), foto halaman (JPG/PNG), DOCX, atau TXT. Bisa beberapa file sekaligus."}</span></label>
+ <p class="hint">AI membaca setiap halaman dan mencatat isi per dokumen (LP, BAP saksi, BAP tersangka, surat perintah, berita acara, visum, dll.). File asli tidak disimpan; yang tersimpan di perkara hanya catatan hasil baca AI. Isi berkas dikirim ke layanan AI untuk dibaca. Catatan ini otomatis ikut dibaca saat Rekomendasi AI dan Asisten AI rapat.</p>
+ ${bkErr&&tab==="ai"?`<p class="note">${esc(bkErr)}</p>`:""}
+ ${B.map((b,i)=>`<details class="hist"><summary>📄 ${esc(b.nama)} <span class="hint">${b.bagian?"":b.hal+" hal. · "}${b.dokumen.length} dokumen${b.scan?` · ${b.scan} hal. scan`:""} · ${fmt(b.waktu)}</span>${b.parsial?`<span class="chip">Belum selesai dibaca</span>`:""}${b.gagal?.length?`<span class="chip">${b.gagal.length} hal. gagal dibaca</span>`:""}</summary>
+  ${b.tanpaGambar?`<p class="note">${b.tanpaGambar} halaman hasil scan tidak dapat dibaca di tampilan ini (pembacaan gambar tidak tersedia).</p>`:""}${b.gagal?.length?`<p class="note">Halaman gagal dibaca: ${esc(b.gagal.join(", "))}. Unggah ulang file ini bila perlu.</p>`:""}
+  ${b.dokumen.map(d=>`<div style="border-top:1px solid var(--line);padding-top:8px"><b>${esc(d.jenis)}${d.judul?" — "+esc(d.judul):""}</b> <span class="hint">${d.halaman?"hal. "+esc(d.halaman):""}${d.tanggal?" · "+esc(d.tanggal):""}${d.pihak?" · "+esc(d.pihak):""}</span><p style="margin:4px 0">${esc(d.ringkasan)}</p>${d.poin.length?`<ul style="margin:0">${d.poin.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("")||`<p class="hint">Tidak ada dokumen yang tercatat.</p>`}
+  <div><button data-bkdel="${i}"${busy?" disabled":""}>Hapus berkas ini</button></div></details>`).join("")}
+ ${r?`<div class="aibox"><h3 style="margin:0">Analisa berkas oleh AI</h3>${old?`<p class="note">Analisa dari gelar sebelumnya (${fmt(draft.sesi.at(-1).tanggal)}).</p>`:""}
+ <div class="rek">${esc(r.ringkasan)}</div>
+ ${r.fakta_kunci?.length?`<div><h3 style="margin-bottom:6px">Fakta kunci dari berkas</h3><ul>${r.fakta_kunci.map(f=>`<li>${esc(f.fakta)}${f.sumber?` <span class="hint">(${esc(f.sumber)})</span>`:""}</li>`).join("")}</ul></div>`:""}
+ ${r.unsur?.length?`<div><h3 style="margin-bottom:6px">Fakta berkas terhadap unsur pasal</h3><div class="scroll"><table class="stack"><thead><tr><th>Pasal</th><th>Unsur</th><th>Penilaian</th><th>Bukti dalam berkas</th></tr></thead><tbody>${r.unsur.map(u=>`<tr><td>${esc(u.pasal)}</td><td>${esc(u.unsur)}</td><td>${esc(u.status)}</td><td>${esc(u.bukti)}</td></tr>`).join("")}</tbody></table></div></div>`:""}
+ ${r.alat_bukti?`<div class="g2"><div><h3 style="margin-bottom:6px">Alat bukti dalam berkas</h3><ul>${(r.alat_bukti.ada||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h3 style="margin-bottom:6px">Yang masih kurang</h3><ul>${(r.alat_bukti.kurang||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>${r.alat_bukti.penilaian?`<p style="margin:0"><b>Kecukupan bukti:</b> ${esc(r.alat_bukti.penilaian)}</p>`:""}`:""}
+ ${r.inkonsistensi?.length?`<div><h3 style="margin-bottom:6px">Keterangan yang tidak konsisten</h3><ul>${r.inkonsistensi.map(x=>`<li>${esc(x.hal)}${x.sumber?` <span class="hint">(${esc(x.sumber)})</span>`:""}</li>`).join("")}</ul></div>`:""}
+ ${r.kekurangan_berkas?.length?`<div><h3 style="margin-bottom:6px">Kekurangan berkas</h3><ul>${r.kekurangan_berkas.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ ${r.saran?.length?`<div><h3 style="margin-bottom:6px">Saran langkah</h3><ol class="steps">${r.saran.map((l,i)=>`<li><span class="n ${l.prioritas==="segera"?"segera":""}">${i+1}</span><div><b>${esc(l.tindakan)}</b>${l.dasar?`<small>Dasar: ${esc(l.dasar)}</small>`:""}<small>${esc(l.prioritas?"Prioritas: "+l.prioritas:"")}${l.pj?" · Pelaksana: "+esc(l.pj):""}</small></div></li>`).join("")}</ol></div>`:""}
+ ${r.pertanyaan_pendalaman?.length?`<div><h3 style="margin-bottom:6px">Pertanyaan pendalaman</h3><ul>${r.pertanyaan_pendalaman.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ ${r.pasal_lain?.length?`<div><h3 style="margin-bottom:6px">Pasal lain yang perlu dipertimbangkan</h3><ul>${r.pasal_lain.map(x=>`<li><b>${esc(x.pasal)}</b> — ${esc(x.alasan)}</li>`).join("")}</ul></div>`:""}
+ ${draft.aktif&&!old?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bkIsi">Isi ikhtisar kasus dari berkas</button><button id="bkUnsur">Terapkan penilaian unsur ke pasal</button><button id="bkTindak">Jadikan tindak lanjut di notulen</button></div>`:""}
+ <p class="warnline">Dibuat AI ${r.waktu?"pada "+esc(new Date(r.waktu).toLocaleString("id-ID")):""} dari ${esc((r.dari||[]).join(", "))}. Periksa kembali dengan berkas asli; keputusan tetap pada forum gelar dan penyidik.</p></div>`:""}</div>`}
+function terapkanUnsurBerkas(){const r=draft.aktif.analisaBerkas,map={"Terpenuhi":"ok","Perlu pendalaman":"part","Belum terpenuhi":"no"};let n=0;
+ for(const u of r.unsur||[]){const p=draft.pasal.find(p=>p.kode===u.pasal)||draft.pasal.find(p=>u.pasal&&(u.pasal.includes(p.kode)||p.kode.includes(u.pasal)));if(!p)continue;
+  const t=p.unsur.find(x=>x.t===u.unsur);if(t&&map[u.status]){t.s=map[u.status];t.c=u.bukti||t.c;n++}}
+ setDirty(true);toast(n+" penilaian unsur diterapkan");tab="pasal";renderMain()}
 /* ---------- Asisten AI rapat ---------- */
 const CEPAT=[["Analisa lengkap kasus ini","Buat analisa lengkap kasus ini untuk forum: posisi kasus singkat, kualifikasi pasal dan unsurnya, kekuatan dan kelemahan pembuktian, langkah-langkah yang harus dilakukan berurutan beserta dasar hukumnya, serta risiko yang perlu diantisipasi."],
  ["Langkah apa yang harus segera dilakukan?","Langkah apa saja yang harus segera dilakukan penyidik terhadap kasus ini? Urutkan berdasarkan prioritas, sebutkan pelaksana dan dasar hukumnya."],
  ["Kelemahan pembuktian","Apa kelemahan pembuktian kasus ini saat ini, dan alat bukti apa yang perlu dilengkapi agar memenuhi minimal dua alat bukti yang sah?"],
  ["Upaya paksa yang tepat","Upaya paksa apa yang sah dan perlu dalam kasus ini (penangkapan, penahanan, penggeledahan, penyitaan, pemblokiran, dll.)? Sebutkan syarat formil dan materiilnya."],
  ["Keadilan restoratif?","Apakah kasus ini dapat diselesaikan melalui keadilan restoratif? Jelaskan syarat dan pertimbangannya."],
+ ["Apa isi berkas perkara?","Berdasarkan catatan berkas perkara yang diunggah: apa fakta kunci, keterangan yang saling bertentangan, dan kekurangan berkas yang harus dilengkapi?"],
  ["Rangkum untuk notulen","Rangkum diskusi dan arah keputusan gelar ini dalam beberapa poin singkat yang siap dimasukkan ke notulen."]];
 let asBusy=false,asCtl=null,chatTmp=[];
 const chat=()=>draft?.aktif?(draft.aktif.chat??=[]):chatTmp;
 function asisOpen(on){const a=$("asis");a.hidden=!on;document.body.classList.toggle("asis-on",on);if(on){renderAsis();setTimeout(()=>$("asIn")?.focus(),0)}}
 function renderAsis(){if($("asis").hidden)return;const L=chat(),log=$("asLog");
  log.innerHTML=!draft?`<p class="hint">Buka atau buat perkara terlebih dahulu. Asisten akan membaca seluruh data perkara yang sedang dibahas.</p>`:
- (L.length?"":`<p class="hint">Asisten AI ikut dalam rapat gelar perkara <b>${esc(draft.judul)}</b>. Ia membaca kronologi, alat bukti, pasal, pendapat peserta, riwayat gelar, serta teks KUHP dan KUHAP yang relevan. Ajukan pertanyaan, atau pilih salah satu topik di bawah.</p>`)+
+ (L.length?"":`<p class="hint">Asisten AI ikut dalam rapat gelar perkara <b>${esc(draft.judul)}</b>. Ia membaca kronologi, alat bukti, catatan berkas perkara yang diunggah, pasal, pendapat peserta, riwayat gelar, serta teks KUHP dan KUHAP yang relevan. Ajukan pertanyaan, atau pilih salah satu topik di bawah.</p>`)+
  L.map((m,i)=>`<div class="msg ${m.r}"><small>${m.r==="u"?"Peserta":"Asisten AI"}${m.w?" · "+esc(new Date(m.w).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})):""}</small>${esc(m.t)}${m.r==="a"&&m.t&&!m.busy?`<div class="act"><button data-asnot="${i}">Masukkan ke notulen</button><button data-ascp="${i}">Salin</button></div>`:""}</div>`).join("");
  log.scrollTop=log.scrollHeight;
  $("asChips").innerHTML=draft?CEPAT.map(([l],i)=>`<button data-asq="${i}"${asBusy?" disabled":""}>${esc(l)}</button>`).join(""):"";
@@ -489,11 +626,21 @@ function applyTindak(){const r=draft.aktif.ai;for(const l of r.langkah||[])draft
 /* ---------- events ---------- */
 document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&draft){set(k,e.target.value);setDirty(true);if(k==="judul"||k==="noLP"||k==="tahap")renderList();if(e.target.tagName==="SELECT"&&k==="tahap")renderMain()}
  if(e.target.id==="q")renderList();if(e.target.id==="pq"){pq=e.target.value;const p=e.target.selectionStart;renderMain();const n=$("pq");n.focus();n.setSelectionRange(p,p)}if(e.target.id==="pk"){pk=e.target.value;renderMain()}});
+document.addEventListener("change",e=>{if(e.target.id==="bkFile"){const f=e.target.files;unggahBerkas(f)}});
+document.addEventListener("dragover",e=>{const z=e.target.closest?.("#bkDrop");if(z){e.preventDefault();z.classList.add("over")}});
+document.addEventListener("dragleave",e=>{e.target.closest?.("#bkDrop")?.classList.remove("over")});
+document.addEventListener("drop",e=>{const z=e.target.closest?.("#bkDrop");if(z){e.preventDefault();z.classList.remove("over");if(!bkBusy)unggahBerkas(e.dataTransfer.files)}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(dirty)save()}if(e.key==="Enter"&&e.target.dataset?.unew!==undefined){e.preventDefault();addUnsur(+e.target.dataset.unew)}if(e.key==="Enter"&&!e.shiftKey&&e.target.id==="asIn"){e.preventDefault();$("asForm").requestSubmit()}});
 function addUnsur(i){const inp=document.querySelector(`[data-unew="${i}"]`),v=inp.value.trim();if(!v)return;draft.pasal[i].unsur.push({t:v,s:"",c:""});setDirty(true);renderMain()}
 function addPasal(p){if(draft.pasal.some(x=>x.kode===p.kode)){toast("Pasal sudah ada");return}draft.pasal.push({kode:p.kode,uu:p.uu,judul:p.judul,baru:p.baru||"",ancaman:p.ancaman,unsur:(p.unsur||[]).map(t=>typeof t==="string"?{t,s:"",c:""}:t),...(p.teks?{teks:p.teks,kitab:p.kitab,nomor:p.nomor}:{})});setDirty(true);renderMain();renderList();toast(p.kode+" ditambahkan")}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.id;
  if(d.open)return open(d.open);
+ if(id==="bkAn")return analisaBerkas();
+ if(id==="bkStop"){bkCtl?.abort();return}
+ if(id==="bkIsi")return isiDariBerkas();
+ if(id==="bkUnsur")return terapkanUnsurBerkas();
+ if(id==="bkTindak"){for(const l of draft.aktif.analisaBerkas.saran||[])draft.aktif.tindak.push({t:l.tindakan,pj:l.pj||"",d:""});setDirty(true);tab="notulen";renderMain();toast("Saran AI ditambahkan ke tindak lanjut");return}
+ if(d.bkdel!==undefined){const b=draft.berkas[+d.bkdel];if(b&&await ask("Hapus catatan berkas “"+b.nama+"”?")){draft.berkas.splice(+d.bkdel,1);setDirty(true);renderMain()}return}
  if(d.tab){tab=d.tab;renderMain();return}
  if(id==="bNew"||id==="bNew2")return newCase();
  if(id==="bSave")return save();

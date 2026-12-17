@@ -10,6 +10,8 @@ import { guard } from "./_lib.js";
 
 let client; // dibuat saat pertama dipakai; membaca ANTHROPIC_API_KEY
 const MAX_PROMPT = 200_000; // karakter
+const MAX_IMAGES = 20;
+const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export default async function handler(req, res) {
   if (!guard(req, res, ["POST"])) return;
@@ -17,7 +19,8 @@ export default async function handler(req, res) {
     return res.status(500).json({ code: "server_config", message: "Server belum diatur: isi ANTHROPIC_API_KEY." });
   }
 
-  // Bentuk permintaan: { prompt } atau { messages:[{role,content}] } ; effort opsional "low".
+  // Bentuk permintaan: { prompt } atau { messages:[{role,content}] } ; effort opsional "low";
+  // images opsional (halaman berkas hasil scan). Batas badan permintaan Vercel ±4,5 MB.
   const body = req.body || {};
   let messages;
   if (Array.isArray(body.messages)) {
@@ -43,6 +46,25 @@ export default async function handler(req, res) {
     return res.status(413).json({ code: "prompt_too_large", message: "Data perkara terlalu panjang." });
   }
   const effort = body.effort === "low" ? "low" : "medium";
+
+  // Gambar halaman berkas (scan/foto) opsional: images:[{media_type,data(base64)}], dilampirkan ke pesan terakhir.
+  if (body.images !== undefined) {
+    const imgs = Array.isArray(body.images) ? body.images : [];
+    if (imgs.length > MAX_IMAGES) {
+      return res.status(413).json({ code: "prompt_too_large", message: "Terlalu banyak gambar dalam satu permintaan." });
+    }
+    const blocks = [];
+    for (const im of imgs) {
+      if (!IMG_TYPES.has(im?.media_type) || typeof im?.data !== "string" || !/^[A-Za-z0-9+/=]+$/.test(im.data)) {
+        return res.status(400).json({ code: "invalid_request", message: "Format gambar tidak didukung." });
+      }
+      blocks.push({ type: "image", source: { type: "base64", media_type: im.media_type, data: im.data } });
+    }
+    if (blocks.length) {
+      const last = messages.at(-1);
+      last.content = [...blocks, { type: "text", text: last.content }];
+    }
+  }
 
   try {
     client ??= new Anthropic();
