@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruang Gelar Perkara</title>
+<meta name="claude:search" content="Web ruang gelar perkara untuk penyidik: satu layar bersama yang menampilkan kasus, pasal yang disangkakan beserta unsur-unsurnya, rekomendasi langkah penyidikan dari AI, serta notulen dan keputusan gelar. Setiap hasil gelar tersimpan sebagai riwayat sehingga gelar ulang bisa dibuka dengan satu klik. Tampilan panel kendali berwarna baja dengan aksen merah, mirip sistem manajemen perkara.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#1f2327);--ink:light-dark(#111418,#e8ebee);--mute:light-dark(#5a636c,#9aa3ac);
+--line:light-dark(#c4ccd3,#33393f);--bar:#0d0f11;--red:#e8251a;--redbg:light-dark(#fde7e5,#3a1614);
+--ok:light-dark(#0b7a3b,#4fd08a);--okbg:light-dark(#e3f5ea,#123222);--warn:light-dark(#9a5b00,#f0b14a);--warnbg:light-dark(#fff2d9,#3a2a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+textarea{resize:vertical;min-height:90px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-weight:600}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+button.d{background:#000;color:#fff;border-color:#000}
+button.g{background:none;border-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:0 0 4px}
+.scroll{overflow-x:auto}
+header{background:var(--bar);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;display:flex;align-items:center;gap:10px}
+header h1 i{width:14px;height:14px;background:var(--red);border-radius:2px;display:inline-block}
+header .sp{flex:1}
+header button{background:#23272b;border-color:#3a4046;color:#fff}
+header button.p{background:var(--red);border-color:var(--red)}
+#save{font-size:13px;color:#b9c1c8}
+#save.dirty{color:#ffb4ad}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 64px)}
+aside{background:var(--card);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+aside .list{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.it{text-align:left;padding:10px 12px;height:auto;font-weight:400;display:block;width:100%;border-left:4px solid transparent}
+.it.on{border-left-color:var(--red);background:var(--redbg)}
+.it b{display:block;font-size:15px}
+.it small{color:var(--mute);font-size:13px}
+main{padding:18px;display:flex;flex-direction:column;gap:16px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+.hero h2{font-size:clamp(26px,3.4vw,42px);line-height:1.05}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:8px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--ink)}
+.chip.r{background:var(--red);color:#fff}
+.hero .act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line)}
+.tabs button{border:0;border-radius:6px 6px 0 0;background:none;white-space:nowrap;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--red)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec h3{font-size:19px}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.pasal{border:1px solid var(--line);border-left:6px solid var(--red);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.pasal .top{display:flex;gap:10px;align-items:start;justify-content:space-between;flex-wrap:wrap}
+.pasal .k{font-family:"Inter Tight";font-size:22px;font-weight:700}
+.pasal .ancam{font-size:14px;background:var(--bg);padding:6px 10px;border-radius:6px}
+.un{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:start}
+.st{min-width:150px;font-size:13px;min-height:36px;padding:0 10px}
+.st.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.st.part{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.st.no{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.un input{font-size:14px;padding:6px 9px;margin-top:4px}
+.prog{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bg)}
+.prog i{display:block}
+.lib{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.lib button{flex:none;text-align:left;height:auto;padding:10px 12px;font-weight:400}
+.lib b{font-weight:700}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.steps .n{width:38px;height:38px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-weight:700;font-family:"Inter Tight"}
+.steps .n.segera{background:var(--red)}
+.steps b{display:block}
+.steps small{color:var(--mute);display:block}
+.aibox{border:2px solid var(--ink);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.aibox .rek{font-size:19px;font-weight:600;font-family:"Inter Tight";line-height:1.3}
+.warnline{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 44px;gap:8px;align-items:start}
+.row3{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.row button{padding:0;width:44px}
+.hist{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.hist summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.empty{display:grid;place-items:center;text-align:center;padding:60px 20px;gap:16px}
+.empty h2{font-size:clamp(28px,4vw,44px)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:760px}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:14px;font-weight:600}
+.flow span b{color:var(--red);margin-right:6px}
+.note{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;font-size:14px}
+.pre{white-space:pre-wrap}
+dialog{border:0;border-radius:10px;padding:20px;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.on{opacity:1}
+body.present aside{display:none}
+body.present .wrap{grid-template-columns:minmax(0,1fr)}
+body.present main{font-size:19px;max-width:1500px;margin:0 auto;width:100%}
+body.present .hero h2{font-size:clamp(34px,4.4vw,58px)}
+body.present input,body.present textarea,body.present select{font-size:18px}
+#menu{display:none}
+@media(max-width:860px){
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ aside{display:none;border-right:0;border-bottom:1px solid var(--line)}
+ body.side aside{display:flex}
+ #menu{display:inline-block}
+ .hero{grid-template-columns:minmax(0,1fr)}.hero .act{justify-content:flex-start}
+ main{padding:12px}
+}
+@media(max-width:600px){.row,.row3{grid-template-columns:minmax(0,1fr) 44px}.row>:nth-child(2),.row3>:nth-child(2),.row3>:nth-child(3){grid-column:1}.row>button{grid-row:1;grid-column:2}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <button id="menu" aria-label="Daftar perkara">☰ Perkara</button>
+ <h1><i></i>Ruang Gelar Perkara</h1>
+ <span class="sp"></span>
+ <span id="save">Memuat data…</span>
+ <button id="bSave" class="p" disabled>Simpan</button>
+ <button id="bPresent">Mode layar ruangan</button>
+</header>
+<div class="wrap">
+ <aside>
+  <button id="bNew" class="d">+ Perkara baru</button>
+  <input id="q" type="search" placeholder="Cari no. LP, judul, pasal…" aria-label="Cari perkara">
+  <div class="list" id="list"></div>
+  <p class="hint" id="store"></p>
+ </aside>
+ <main id="main"></main>
+</div>
+<dialog id="dlg"><p id="dlgT"></p><div class="act"><button id="dlgN">Batal</button><button id="dlgY" class="p">Ya</button></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const LIB=[
+{kode:"Pasal 362 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian",baru:"Pasal 476 UU 1/2023",ancaman:"Penjara paling lama 5 tahun",unsur:["Barang siapa","Mengambil suatu barang","Yang seluruhnya atau sebagian milik orang lain","Dengan maksud untuk dimiliki secara melawan hukum"]},
+{kode:"Pasal 363 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian dengan pemberatan",baru:"Pasal 477 UU 1/2023",ancaman:"Penjara paling lama 7 tahun (9 tahun untuk keadaan tertentu)",unsur:["Unsur pencurian Pasal 362 terpenuhi","Disertai keadaan pemberat (mis. malam hari di rumah, dilakukan 2 orang atau lebih bersekutu, membongkar/merusak/memanjat, kunci palsu)"]},
+{kode:"Pasal 365 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pencurian dengan kekerasan",baru:"Pasal 479 UU 1/2023",ancaman:"Penjara paling lama 9 tahun (lebih berat bila luka berat/mati)",unsur:["Unsur pencurian Pasal 362 terpenuhi","Didahului, disertai, atau diikuti kekerasan atau ancaman kekerasan terhadap orang","Untuk mempersiapkan/mempermudah pencurian atau melarikan diri/mempertahankan barang"]},
+{kode:"Pasal 372 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penggelapan",baru:"Pasal 486 UU 1/2023",ancaman:"Penjara paling lama 4 tahun",unsur:["Barang siapa","Dengan sengaja dan melawan hukum","Memiliki barang yang seluruhnya atau sebagian milik orang lain","Barang berada dalam kekuasaannya bukan karena kejahatan"]},
+{kode:"Pasal 378 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penipuan",baru:"Pasal 492 UU 1/2023",ancaman:"Penjara paling lama 4 tahun",unsur:["Barang siapa","Dengan maksud menguntungkan diri sendiri atau orang lain secara melawan hukum","Memakai nama palsu, martabat palsu, tipu muslihat, atau rangkaian kebohongan","Menggerakkan orang lain menyerahkan barang, memberi utang, atau menghapuskan piutang"]},
+{kode:"Pasal 351 KUHP",uu:"KUHP (UU 1/1946)",judul:"Penganiayaan",baru:"Pasal 466 UU 1/2023",ancaman:"Penjara paling lama 2 tahun 8 bulan; luka berat 5 tahun; mati 7 tahun",unsur:["Barang siapa","Dengan sengaja","Menimbulkan rasa sakit atau luka pada orang lain"]},
+{kode:"Pasal 338 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pembunuhan",baru:"Pasal 458 UU 1/2023",ancaman:"Penjara paling lama 15 tahun",unsur:["Barang siapa","Dengan sengaja","Merampas nyawa orang lain"]},
+{kode:"Pasal 340 KUHP",uu:"KUHP (UU 1/1946)",judul:"Pembunuhan berencana",baru:"Pasal 459 UU 1/2023",ancaman:"Pidana mati, penjara seumur hidup, atau paling lama 20 tahun",unsur:["Barang siapa","Dengan sengaja","Dengan rencana terlebih dahulu","Merampas nyawa orang lain"]},
+{kode:"Pasal 170 KUHP",uu:"KUHP (UU 1/1946)",judul:"Kekerasan bersama di muka umum",baru:"",ancaman:"Penjara paling lama 5 tahun 6 bulan (lebih berat bila luka/mati)",unsur:["Barang siapa","Secara terang-terangan dan dengan tenaga bersama","Menggunakan kekerasan terhadap orang atau barang"]},
+{kode:"Pasal 406 KUHP",uu:"KUHP (UU 1/1946)",judul:"Perusakan barang",baru:"",ancaman:"Penjara paling lama 2 tahun 8 bulan",unsur:["Barang siapa","Dengan sengaja dan melawan hukum","Menghancurkan, merusakkan, membuat tidak dapat dipakai, atau menghilangkan barang","Barang seluruhnya atau sebagian milik orang lain"]},
+{kode:"Pasal 112 ayat (1) UU 35/2009",uu:"UU Narkotika",judul:"Memiliki/menguasai Narkotika Gol. I bukan tanaman",baru:"",ancaman:"Penjara 4–12 tahun dan denda Rp800 juta–Rp8 miliar",unsur:["Setiap orang","Tanpa hak atau melawan hukum","Memiliki, menyimpan, menguasai, atau menyediakan","Narkotika Golongan I bukan tanaman"]},
+{kode:"Pasal 114 ayat (1) UU 35/2009",uu:"UU Narkotika",judul:"Jual beli/perantara Narkotika Gol. I",baru:"",ancaman:"Penjara seumur hidup atau 5–20 tahun dan denda Rp1 miliar–Rp10 miliar",unsur:["Setiap orang","Tanpa hak atau melawan hukum","Menawarkan untuk dijual, menjual, membeli, menerima, menjadi perantara, menukar, atau menyerahkan","Narkotika Golongan I"]},
+{kode:"Pasal 127 ayat (1) huruf a UU 35/2009",uu:"UU Narkotika",judul:"Penyalah guna Narkotika Gol. I bagi diri sendiri",baru:"",ancaman:"Penjara paling lama 4 tahun",unsur:["Setiap penyalah guna","Narkotika Golongan I","Bagi diri sendiri"]},
+{kode:"Pasal 44 ayat (1) UU 23/2004",uu:"UU PKDRT",judul:"Kekerasan fisik dalam rumah tangga",baru:"",ancaman:"Penjara paling lama 5 tahun atau denda paling banyak Rp15 juta",unsur:["Setiap orang","Melakukan perbuatan kekerasan fisik","Dalam lingkup rumah tangga"]},
+{kode:"Pasal 310 ayat (4) UU 22/2009",uu:"UU LLAJ",judul:"Kecelakaan lalu lintas karena kelalaian, korban meninggal",baru:"",ancaman:"Penjara paling lama 6 tahun dan/atau denda paling banyak Rp12 juta",unsur:["Setiap orang yang mengemudikan kendaraan bermotor","Karena kelalaiannya","Mengakibatkan kecelakaan lalu lintas","Korban meninggal dunia"]},
+{kode:"Pasal 2 ayat (1) UU Tipikor",uu:"UU 31/1999 jo. UU 20/2001",judul:"Memperkaya diri secara melawan hukum",baru:"",ancaman:"Penjara seumur hidup atau 4–20 tahun dan denda Rp200 juta–Rp1 miliar",unsur:["Setiap orang","Secara melawan hukum","Memperkaya diri sendiri, orang lain, atau korporasi","Dapat merugikan keuangan atau perekonomian negara"]},
+{kode:"Pasal 3 UU Tipikor",uu:"UU 31/1999 jo. UU 20/2001",judul:"Penyalahgunaan kewenangan",baru:"",ancaman:"Penjara seumur hidup atau 1–20 tahun dan/atau denda Rp50 juta–Rp1 miliar",unsur:["Setiap orang","Dengan tujuan menguntungkan diri sendiri, orang lain, atau korporasi","Menyalahgunakan kewenangan, kesempatan, atau sarana karena jabatan atau kedudukan","Dapat merugikan keuangan atau perekonomian negara"]}
+];
+const ST={"":"Belum dinilai",ok:"Terpenuhi",part:"Perlu pendalaman",no:"Belum terpenuhi"};
+const NEXT={"":"ok",ok:"part",part:"no",no:""};
+const KEPUTUSAN=["","Ditingkatkan ke penyidikan","Penetapan tersangka","Lanjut penyidikan — lengkapi alat bukti","Penghentian penyelidikan (bukan tindak pidana)","Penghentian penyidikan (SP3)","Penyelesaian keadilan restoratif","Pelimpahan berkas ke penuntut umum (tahap I)","Pelimpahan ke satuan/instansi lain","Lainnya"];
+const TABS=[["kasus","Ikhtisar kasus"],["pasal","Pasal disangkakan"],["ai","Rekomendasi AI"],["notulen","Notulen & keputusan"],["riwayat","Riwayat gelar"]];
+
+let db=null,cases=[],cur=null,draft=null,dirty=false,tab="kasus",lib=false,libQ="",aiBusy=false,aiErr="",askTxt="",askOut="",askBusy=false,local=false,ctl=null;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmt=s=>{if(!s)return"—";const[y,m,d]=String(s).slice(0,10).split("-");const B=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];return y&&m&&d?(+d)+" "+B[m-1]+" "+y:esc(s)};
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2400)};
+const ask=t=>new Promise(r=>{const d=$("dlg");$("dlgT").textContent=t;d.showModal();$("dlgY").onclick=()=>{d.close();r(true)};$("dlgN").onclick=()=>{d.close();r(false)}});
+
+function blankAktif(prev){return{tanggal:today(),jenis:"Gelar perkara biasa",pimpinan:prev?.pimpinan||"",peserta:prev?.peserta||"",pendapat:[],keputusan:"",uraian:"",tindak:[],ai:null}}
+function blankCase(){return{id:"p"+Date.now().toString(36),noLP:"",tglLP:today(),judul:"Perkara baru",kategori:"",tahap:"Penyelidikan",satuan:"",penyidik:"",pelapor:"",terlapor:"",korban:"",tkp:"",tempus:"",kronologi:"",saksi:"",bb:"",pasal:[],aktif:blankAktif(),sesi:[],dibuat:new Date().toISOString(),diubah:new Date().toISOString()}}
+
+function setDirty(v){dirty=v;const s=$("save");s.textContent=v?"Ada perubahan belum disimpan":(local?"Tersimpan di browser ini":"Tersimpan");s.className=v?"dirty":"";$("bSave").disabled=!v||!draft;snap()}
+function snap(){window.claude?.hot?.snapshot?.(()=>({cur,draft,dirty,tab}))}
+
+/* ---------- storage ---------- */
+async function persist(c){c.diubah=new Date().toISOString();
+ if(db){await db.doc("perkara/"+c.id).set(clone(c))}
+ else{const i=cases.findIndex(x=>x.id===c.id);i<0?cases.push(clone(c)):cases[i]=clone(c);try{localStorage.setItem("gp_cases",JSON.stringify(cases))}catch(e){}}}
+async function save(){if(!draft)return;$("bSave").disabled=true;$("save").textContent="Menyimpan…";
+ try{await persist(draft);setDirty(false);toast("Perkara disimpan");if(!db){renderList()}}catch(e){setDirty(true);toast("Gagal menyimpan — coba lagi")}}
+async function removeCase(){if(!draft||!(await ask("Hapus perkara “"+draft.judul+"” beserta seluruh riwayat gelarnya?")))return;
+ try{if(db)await db.doc("perkara/"+draft.id).delete();else{cases=cases.filter(x=>x.id!==draft.id);try{localStorage.setItem("gp_cases",JSON.stringify(cases))}catch(e){}}
+ cur=null;draft=null;setDirty(false);renderList();renderMain();toast("Perkara dihapus")}catch(e){toast("Gagal menghapus")}}
+
+async function open(id){if(dirty&&draft&&draft.id!==id&&!(await ask("Perubahan pada perkara ini belum disimpan. Tinggalkan tanpa menyimpan?")))return;
+ const c=cases.find(x=>x.id===id);if(!c)return;cur=id;draft=clone(c);if(!draft.aktif)draft.aktif=blankAktif(draft.sesi?.at(-1));setDirty(false);tab="kasus";lib=false;aiErr="";askOut="";
+ document.body.classList.remove("side");renderList();renderMain();scrollTo(0,0)}
+async function newCase(){if(dirty&&!(await ask("Perubahan belum disimpan. Buat perkara baru tanpa menyimpan?")))return;
+ draft=blankCase();cur=draft.id;tab="kasus";setDirty(true);document.body.classList.remove("side");renderList();renderMain();setTimeout(()=>$("f_judul")?.select(),0)}
+
+/* ---------- gelar ulang / simpan hasil ---------- */
+async function finishSession(){const a=draft.aktif;
+ if(!a.keputusan&&!(await ask("Keputusan gelar belum dipilih. Tetap simpan hasil gelar ini ke riwayat?")))return;
+ const no=(draft.sesi?.length||0)+1;
+ draft.sesi=[...(draft.sesi||[]),{...clone(a),no,tahap:draft.tahap,pasal:clone(draft.pasal),ditutup:new Date().toISOString()}];
+ draft.aktif=null;tab="riwayat";await save();renderMain();toast("Hasil gelar ke-"+no+" tersimpan")}
+function gelarUlang(fromIdx){const prev=draft.sesi?.[fromIdx??draft.sesi.length-1];
+ draft.aktif=blankAktif(prev);draft.aktif.jenis=prev?"Gelar perkara ulang":"Gelar perkara biasa";
+ if(prev?.pasal?.length&&!draft.pasal.length)draft.pasal=clone(prev.pasal);
+ tab="kasus";setDirty(true);renderMain();scrollTo(0,0);toast("Sesi gelar ulang dibuka — data gelar sebelumnya dimuat")}
+
+/* ---------- list ---------- */
+function renderList(){const q=$("q").value.toLowerCase();
+ let all=[...cases];if(draft&&!all.some(c=>c.id===draft.id))all.unshift(draft);
+ all.sort((a,b)=>String(b.diubah).localeCompare(String(a.diubah)));
+ const f=all.filter(c=>!q||[c.noLP,c.judul,c.terlapor,c.kategori,...(c.pasal||[]).map(p=>p.kode)].join(" ").toLowerCase().includes(q));
+ $("list").innerHTML=f.length?f.map(c=>`<button class="it${c.id===cur?" on":""}" data-open="${esc(c.id)}"><b>${esc(c.judul||"Tanpa judul")}</b><small>${esc(c.noLP||"No. LP belum diisi")} · ${esc(c.tahap)} · ${(c.sesi||[]).length}× gelar</small></button>`).join(""):`<p class="hint">${q?"Tidak ada perkara yang cocok.":"Belum ada perkara tersimpan."}</p>`}
+
+/* ---------- main ---------- */
+const fld=(k,l,type="text",ph="")=>{const v=get(k);return`<div><label for="f_${k.replace(/\./g,"_")}">${l}</label>${type==="area"?`<textarea id="f_${k.replace(/\./g,"_")}" data-k="${k}" placeholder="${esc(ph)}">${esc(v)}</textarea>`:`<input id="f_${k.replace(/\./g,"_")}" type="${type}" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}">`}</div>`};
+const sel=(k,l,opts)=>`<div><label for="f_${k.replace(/\./g,"_")}">${l}</label><select id="f_${k.replace(/\./g,"_")}" data-k="${k}">${opts.map(o=>`<option${o===get(k)?" selected":""} value="${esc(o)}">${esc(o||"— pilih —")}</option>`).join("")}</select></div>`;
+function get(k){return k.split(".").reduce((o,p)=>o?.[p],draft)}
+function set(k,v){const ps=k.split(".");let o=draft;for(const p of ps.slice(0,-1))o=o[p];o[ps.at(-1)]=v}
+
+function score(pasal){let t=0,ok=0,part=0,no=0;for(const p of pasal)for(const u of p.unsur){t++;u.s==="ok"?ok++:u.s==="part"?part++:u.s==="no"?no++:0}return{t,ok,part,no}}
+function bar(s){if(!s.t)return"";const w=n=>(n/s.t*100).toFixed(1)+"%";return`<div class="prog" title="Unsur terpenuhi ${s.ok} dari ${s.t}"><i style="width:${w(s.ok)};background:var(--ok)"></i><i style="width:${w(s.part)};background:var(--warn)"></i><i style="width:${w(s.no)};background:var(--red)"></i></div>`}
+
+function renderMain(){const m=$("main");
+ if(!draft){m.innerHTML=`<div class="empty"><h2>Satu layar untuk seluruh peserta gelar</h2>
+ <p class="hint" style="max-width:620px">Pilih perkara di daftar, atau buat perkara baru. Semua yang tersimpan di sini dapat dibuka kembali kapan saja untuk gelar ulang.</p>
+ <div class="flow"><span><b>1</b>Paparan kasus</span><span><b>2</b>Pasal &amp; unsur</span><span><b>3</b>Rekomendasi AI</span><span><b>4</b>Notulen &amp; keputusan</span><span><b>5</b>Simpan ke riwayat</span><span><b>6</b>Gelar ulang 1 klik</span></div>
+ <button class="p" id="bNew2">+ Buat perkara baru</button></div>`;return}
+ const s=score(draft.pasal),a=draft.aktif,last=draft.sesi?.at(-1);
+ m.innerHTML=`<section class="hero">
+ <div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="chip r">${esc(draft.tahap)}</span>${a?`<span class="chip">${esc(a.jenis)} ke-${(draft.sesi?.length||0)+1} · sedang berlangsung</span>`:`<span class="chip">Tidak ada sesi gelar terbuka</span>`}${draft.kategori?`<span class="chip">${esc(draft.kategori)}</span>`:""}</div>
+ <h2>${esc(draft.judul||"Tanpa judul")}</h2>
+ <div class="meta"><span>${esc(draft.noLP||"No. LP belum diisi")}</span><span>LP: ${fmt(draft.tglLP)}</span><span>Terlapor: ${esc(draft.terlapor||"—")}</span><span>Pasal: ${draft.pasal.length?esc(draft.pasal.map(p=>p.kode).join(", ")):"—"}</span><span>Gelar terakhir: ${last?fmt(last.tanggal):"belum pernah"}</span></div>
+ ${s.t?`<div style="margin-top:12px;max-width:520px">${bar(s)}<p class="hint" style="margin-top:4px">${s.ok} dari ${s.t} unsur terpenuhi · ${s.part} perlu pendalaman · ${s.no} belum terpenuhi</p></div>`:""}
+ </div>
+ <div class="act">${a?`<button class="p" id="bFinish">Simpan hasil gelar</button>`:`<button class="p" id="bUlang">${last?"Gelar ulang":"Mulai gelar"}</button>`}<button class="g" id="bDel">Hapus</button></div>
+ </section>
+ <nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" class="${tab===k?"on":""}" aria-selected="${tab===k}">${l}${k==="riwayat"&&draft.sesi?.length?` (${draft.sesi.length})`:""}</button>`).join("")}</nav>
+ <section class="panel">${({kasus:vKasus,pasal:vPasal,ai:vAI,notulen:vNotulen,riwayat:vRiwayat})[tab]()}</section>`}
+
+function vKasus(){return`<div class="g2"><div class="sec"><h3>Identitas perkara</h3><div class="grid">
+ ${fld("judul","Judul / nama perkara")}${fld("noLP","Nomor laporan polisi","text","LP/B/…/…/2026/…")}${fld("tglLP","Tanggal LP","date")}
+ ${sel("tahap","Tahap",["Penyelidikan","Penyidikan","Pelimpahan / Tahap II","Dihentikan"])}${fld("kategori","Jenis perkara","text","mis. Penipuan daring")}${fld("satuan","Satuan / unit")}
+ ${fld("penyidik","Penyidik / penyelidik")}${fld("tempus","Waktu kejadian (tempus)")}${fld("tkp","Tempat kejadian (locus)")}</div>
+ <h3>Para pihak</h3><div class="grid">${fld("pelapor","Pelapor")}${fld("korban","Korban")}${fld("terlapor","Terlapor / tersangka")}</div></div>
+ <div class="sec"><h3>Kronologi kejadian</h3>${fld("kronologi","Uraian singkat fakta","area","Urutkan fakta: siapa, kapan, di mana, bagaimana…")}
+ <h3>Alat bukti</h3>${fld("saksi","Saksi & ahli (satu per baris)","area","Nama — peran — sudah/belum diperiksa")}${fld("bb","Barang bukti, surat & petunjuk (satu per baris)","area","mis. Bukti transfer Rp… — disita")}</div></div>`}
+
+function vPasal(){const L=LIB.filter(p=>!libQ||(p.kode+p.judul+p.uu).toLowerCase().includes(libQ.toLowerCase()));
+ return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pasal yang disangkakan</h3>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bLib">${lib?"Tutup pustaka":"+ Dari pustaka pasal"}</button><button id="bManual">+ Tulis manual</button><button id="bSug" class="d"${aiBusy?" disabled":""}>Sarankan pasal (AI)</button></div></div>
+ <p class="hint">Klik status tiap unsur untuk menilai: Belum dinilai → Terpenuhi → Perlu pendalaman → Belum terpenuhi. Catat alat bukti pendukung di kolom bawahnya.</p>
+ ${aiErr&&tab==="pasal"?`<p class="note">${esc(aiErr)}</p>`:""}
+ ${lib?`<div class="panel" style="padding:12px"><input id="libQ" type="search" placeholder="Cari pasal, mis. penipuan" value="${esc(libQ)}" aria-label="Cari pustaka pasal"><div class="lib" style="margin-top:8px">${L.map(p=>`<button data-add="${esc(p.kode)}"><b>${esc(p.kode)}</b> — ${esc(p.judul)}<br><small class="hint">${esc(p.ancaman)}${p.baru?" · padanan "+esc(p.baru):""}</small></button>`).join("")}</div>
+ <p class="hint" style="margin-top:8px">Pustaka ringkas sebagai rujukan cepat. KUHP UU 1/2023 berlaku sejak 2 Januari 2026 — tentukan aturan yang berlaku menurut waktu kejadian dan selalu cocokkan dengan naskah resmi.</p></div>`:""}
+ ${draft.pasal.length?draft.pasal.map((p,i)=>{const sc=score([p]);return`<article class="pasal"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)} <span class="hint">· ${esc(p.uu)}</span></div>${p.baru?`<div class="hint">Padanan KUHP baru: ${esc(p.baru)}</div>`:""}</div>
+ <div style="display:flex;gap:6px"><button class="g" data-up="${i}" aria-label="Naikkan"${i?"":" disabled"}>↑</button><button class="g" data-rmp="${i}">Hapus</button></div></div>
+ <div class="ancam"><b>Ancaman:</b> ${esc(p.ancaman||"—")}</div>${bar(sc)}
+ <div class="un">${p.unsur.map((u,j)=>`<button class="st ${u.s}" data-st="${i}.${j}">${ST[u.s||""]}</button><div><b>${esc(u.t)}</b><input data-k="pasal.${i}.unsur.${j}.c" value="${esc(u.c)}" placeholder="Fakta / alat bukti pendukung" aria-label="Catatan unsur"></div>`).join("")}</div>
+ <div style="display:flex;gap:8px"><input data-unew="${i}" placeholder="Tambah unsur…" aria-label="Unsur baru"><button data-uadd="${i}">Tambah</button></div></article>`}).join(""):`<p class="hint">Belum ada pasal. Tambahkan dari pustaka, tulis manual, atau minta saran AI berdasarkan kronologi.</p>`}
+ ${draft.saran?.length?`<div class="sec"><h3>Saran pasal dari AI</h3>${draft.saran.map((p,i)=>`<div class="pasal" style="border-left-color:var(--ink)"><div class="top"><div><div class="k">${esc(p.kode)}</div><div>${esc(p.judul)}</div></div><button data-sadd="${i}">Gunakan</button></div><div class="hint">${esc(p.alasan)}</div></div>`).join("")}<p class="warnline">Saran AI — periksa kesesuaian dengan fakta dan naskah resmi sebelum digunakan.</p></div>`:""}
+ </div>`}
+
+function vAI(){const r=draft.aktif?.ai||draft.sesi?.at(-1)?.ai,old=!draft.aktif?.ai&&r;
+ return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Rekomendasi langkah penegakan hukum</h3>
+ <div style="display:flex;gap:8px">${aiBusy?`<button id="bStop">Hentikan</button>`:""}<button class="p" id="bAI"${aiBusy||!draft.aktif?" disabled":""}>${aiBusy?"AI sedang menganalisis…":r?"Analisis ulang":"Minta rekomendasi AI"}</button></div></div>
+ <p class="hint">AI membaca kronologi, alat bukti, pasal beserta penilaian unsurnya, dan pendapat peserta, lalu menyusun langkah yang dapat ditempuh penyidik.${draft.aktif?"":" Mulai sesi gelar untuk meminta analisis baru."}</p>
+ ${aiErr&&tab==="ai"?`<p class="note">${esc(aiErr)}</p>`:""}
+ ${r?`<div class="aibox">${old?`<p class="note">Rekomendasi dari gelar sebelumnya (${fmt(draft.sesi.at(-1).tanggal)}).</p>`:""}
+ <div><label>Rekomendasi utama</label><div class="rek">${esc(r.rekomendasi_akhir)}</div></div>
+ ${r.ringkasan?`<p style="margin:0">${esc(r.ringkasan)}</p>`:""}
+ ${r.langkah?.length?`<div><h3 style="margin-bottom:6px">Langkah yang ditempuh</h3><ol class="steps">${r.langkah.map((l,i)=>`<li><span class="n ${l.prioritas==="segera"?"segera":""}">${i+1}</span><div><b>${esc(l.tindakan)}</b>${l.tujuan?`<small>Tujuan: ${esc(l.tujuan)}</small>`:""}${l.dasar?`<small>Dasar: ${esc(l.dasar)}</small>`:""}<small>${esc(l.prioritas==="segera"?"Prioritas: segera":l.prioritas?"Prioritas: "+l.prioritas:"")}${l.pj?" · Pelaksana: "+esc(l.pj):""}</small></div></li>`).join("")}</ol></div>`:""}
+ ${r.kualifikasi?.length?`<div><h3 style="margin-bottom:6px">Penilaian unsur pasal</h3><div class="scroll"><table class="stack"><thead><tr><th>Pasal</th><th>Unsur</th><th>Penilaian</th><th>Alasan</th></tr></thead><tbody>${r.kualifikasi.flatMap(k=>(k.unsur||[]).map((u,j)=>`<tr><td>${j?"":esc(k.pasal)}</td><td>${esc(u.unsur)}</td><td>${esc(u.status)}</td><td>${esc(u.alasan)}</td></tr>`)).join("")}</tbody></table></div></div>`:""}
+ ${r.alat_bukti?`<div class="g2"><div><h3 style="margin-bottom:6px">Alat bukti yang ada</h3><ul>${(r.alat_bukti.ada||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h3 style="margin-bottom:6px">Yang masih kurang</h3><ul>${(r.alat_bukti.kurang||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>${r.alat_bukti.penilaian?`<p style="margin:0"><b>Kecukupan bukti:</b> ${esc(r.alat_bukti.penilaian)}</p>`:""}`:""}
+ ${r.opsi?.length?`<div><h3 style="margin-bottom:6px">Opsi keputusan forum gelar</h3><ul>${r.opsi.map(o=>`<li><b>${esc(o.opsi)}</b> — ${esc(o.syarat)}</li>`).join("")}</ul></div>`:""}
+ ${r.risiko?.length?`<div><h3 style="margin-bottom:6px">Catatan risiko</h3><ul>${r.risiko.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ ${r.kurang_info?.length?`<div><h3 style="margin-bottom:6px">Informasi yang perlu dilengkapi</h3><ul>${r.kurang_info.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ ${draft.aktif?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bApplyU">Terapkan penilaian unsur ke pasal</button><button id="bApplyT">Jadikan tindak lanjut di notulen</button></div>`:""}
+ <p class="warnline">Dibuat AI ${r.waktu?"pada "+esc(new Date(r.waktu).toLocaleString("id-ID")):""} sebagai bahan pertimbangan. Keputusan tetap berada pada forum gelar dan penyidik.</p></div>`:""}
+ <div class="sec" style="margin-top:6px"><h3>Tanya AI tentang perkara ini</h3>
+ <div style="display:flex;gap:8px"><input id="askIn" value="${esc(askTxt)}" placeholder="mis. Apakah bisa diterapkan keadilan restoratif?" aria-label="Pertanyaan ke AI"><button id="bAsk" class="d"${askBusy?" disabled":""}>Tanya</button></div>
+ ${askOut?`<div class="pre panel" id="askOut">${esc(askOut)}</div>`:""}</div></div>`}
+
+function vNotulen(){const a=draft.aktif;
+ if(!a)return`<div class="empty" style="padding:30px"><h3>Tidak ada sesi gelar yang terbuka</h3><p class="hint">Hasil gelar terakhir sudah tersimpan di Riwayat. Klik “Gelar ulang” untuk membuka sesi baru dengan data sebelumnya.</p><button class="p" id="bUlang2">${draft.sesi?.length?"Gelar ulang":"Mulai gelar"}</button></div>`;
+ return`<div class="g2"><div class="sec"><h3>Sesi gelar ke-${(draft.sesi?.length||0)+1}</h3><div class="grid">${fld("aktif.tanggal","Tanggal gelar","date")}
+ ${sel("aktif.jenis","Jenis gelar",["Gelar perkara biasa","Gelar perkara khusus","Gelar perkara ulang"])}${fld("aktif.pimpinan","Pimpinan gelar")}</div>
+ ${fld("aktif.peserta","Peserta (satu per baris)","area","Nama — jabatan/fungsi")}
+ <h3>Pendapat peserta</h3><div class="rows">${a.pendapat.map((p,i)=>`<div class="row"><input data-k="aktif.pendapat.${i}.n" value="${esc(p.n)}" placeholder="Nama / fungsi" aria-label="Nama"><textarea data-k="aktif.pendapat.${i}.p" placeholder="Pendapat / saran" aria-label="Pendapat" style="min-height:44px">${esc(p.p)}</textarea><button class="g" data-rmo="${i}" aria-label="Hapus">✕</button></div>`).join("")}</div>
+ <button id="bAddO">+ Tambah pendapat</button></div>
+ <div class="sec"><h3>Keputusan gelar</h3>${sel("aktif.keputusan","Keputusan",KEPUTUSAN)}${fld("aktif.uraian","Uraian keputusan & pertimbangan","area")}
+ <h3>Rencana tindak lanjut</h3><div class="rows">${a.tindak.map((t,i)=>`<div class="row row3"><input data-k="aktif.tindak.${i}.t" value="${esc(t.t)}" placeholder="Tindakan" aria-label="Tindakan"><input data-k="aktif.tindak.${i}.pj" value="${esc(t.pj)}" placeholder="Pelaksana" aria-label="Pelaksana"><input type="date" data-k="aktif.tindak.${i}.d" value="${esc(t.d)}" aria-label="Tenggat"><button class="g" data-rmt="${i}" aria-label="Hapus">✕</button></div>`).join("")}</div>
+ <button id="bAddT">+ Tambah tindak lanjut</button>
+ <button class="p" id="bFinish2">Simpan hasil gelar ke riwayat</button></div></div>`}
+
+function vRiwayat(){const S=draft.sesi||[];
+ return`<div class="sec"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Riwayat gelar perkara</h3>${!draft.aktif?`<button class="p" id="bUlang3">${S.length?"Gelar ulang dari hasil terakhir":"Mulai gelar"}</button>`:""}</div>
+ ${S.length?[...S].reverse().map((g,ri)=>{const i=S.length-1-ri;return`<details class="hist"${ri?"":" open"}><summary><span class="chip r">Gelar ke-${g.no}</span>${fmt(g.tanggal)} · ${esc(g.jenis)} · <span>${esc(g.keputusan||"Tanpa keputusan")}</span></summary>
+ <div class="g2"><div><p><b>Tahap:</b> ${esc(g.tahap)}<br><b>Pimpinan:</b> ${esc(g.pimpinan||"—")}</p><p><b>Peserta</b></p><p class="pre">${esc(g.peserta||"—")}</p>
+ <p><b>Pasal saat itu:</b> ${esc((g.pasal||[]).map(p=>p.kode+" ("+score([p]).ok+"/"+p.unsur.length+" unsur)").join("; ")||"—")}</p></div>
+ <div>${g.pendapat?.length?`<p><b>Pendapat peserta</b></p><ul>${g.pendapat.map(p=>`<li><b>${esc(p.n)}:</b> ${esc(p.p)}</li>`).join("")}</ul>`:""}<p><b>Uraian keputusan</b></p><p class="pre">${esc(g.uraian||"—")}</p>
+ ${g.tindak?.length?`<p><b>Tindak lanjut</b></p><ul>${g.tindak.map(t=>`<li>${esc(t.t)} — ${esc(t.pj||"?")} · ${fmt(t.d)}</li>`).join("")}</ul>`:""}
+ ${g.ai?`<p><b>Rekomendasi AI saat itu:</b> ${esc(g.ai.rekomendasi_akhir)}</p>`:""}</div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${!draft.aktif?`<button data-ulang="${i}">Gelar ulang dari sesi ini</button>`:""}<button data-dl="${i}">Unduh notulen</button><button data-cp="${i}">Salin teks notulen</button></div></details>`}).join(""):`<p class="hint">Belum ada hasil gelar tersimpan. Setelah sesi selesai, klik “Simpan hasil gelar”.</p>`}</div>`}
+
+/* ---------- notulen export ---------- */
+function notulenText(g){return[`NOTULEN GELAR PERKARA KE-${g.no}`,`Perkara: ${draft.judul}`,`Nomor LP: ${draft.noLP||"-"}`,`Tanggal gelar: ${g.tanggal}`,`Jenis: ${g.jenis}`,`Tahap: ${g.tahap}`,`Pimpinan: ${g.pimpinan||"-"}`,``,`PESERTA`,g.peserta||"-",``,`KRONOLOGI`,draft.kronologi||"-",``,`PASAL YANG DISANGKAKAN`,...(g.pasal||[]).flatMap(p=>[`${p.kode} — ${p.judul}`,...p.unsur.map(u=>`  - ${u.t}: ${ST[u.s||""]}${u.c?" ("+u.c+")":""}`)]),``,`PENDAPAT PESERTA`,...(g.pendapat||[]).map(p=>`- ${p.n}: ${p.p}`),``,`KEPUTUSAN: ${g.keputusan||"-"}`,g.uraian||"",``,`TINDAK LANJUT`,...(g.tindak||[]).map(t=>`- ${t.t} | ${t.pj||"-"} | ${t.d||"-"}`),...(g.ai?[``,`REKOMENDASI AI (bahan pertimbangan)`,g.ai.rekomendasi_akhir,...(g.ai.langkah||[]).map((l,i)=>`${i+1}. ${l.tindakan}${l.dasar?" — "+l.dasar:""}`)]:[])].join("\n")}
+async function download(i){const g=draft.sesi[i],t=notulenText(g);
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Notulen gelar ke-${g.no}</title><style>body{font:14px/1.6 Arial,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;white-space:pre-wrap}</style></head><body>${esc(t)}</body></html>`;
+ const dl=await window.claude?.use?.("downloads").catch(()=>null);
+ if(dl){try{await dl.save({filename:`notulen-gelar-${g.no}-${(draft.noLP||draft.judul).replace(/[^\w-]+/g,"_").slice(0,40)}.html`,data:new Blob([html],{type:"text/html"})});toast("Notulen diunduh")}catch(e){toast("Unduhan dibatalkan")}}
+ else{copy(t)}}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast("Teks notulen disalin")}catch(e){toast("Tidak bisa menyalin di tampilan ini")}}
+
+/* ---------- AI ---------- */
+function caseForAI(){return{judul:draft.judul,nomor_lp:draft.noLP,tanggal_lp:draft.tglLP,tahap:draft.tahap,jenis:draft.kategori,waktu_kejadian:draft.tempus,tempat:draft.tkp,pelapor:draft.pelapor,korban:draft.korban,terlapor:draft.terlapor,kronologi:draft.kronologi,saksi:draft.saksi,barang_bukti:draft.bb,
+ pasal:draft.pasal.map(p=>({pasal:p.kode,uu:p.uu,judul:p.judul,ancaman:p.ancaman,unsur:p.unsur.map(u=>({unsur:u.t,penilaian_forum:ST[u.s||""],catatan:u.c}))})),
+ pendapat_peserta:draft.aktif?.pendapat,gelar_sebelumnya:(draft.sesi||[]).map(g=>({ke:g.no,tanggal:g.tanggal,keputusan:g.keputusan,uraian:g.uraian,tindak_lanjut:g.tindak}))}}
+const CTX=`Anda membantu forum gelar perkara di kepolisian Indonesia sebagai analis hukum acara pidana. Gunakan bahasa Indonesia yang formal dan ringkas. Rujuk KUHAP (termasuk Pasal 184 tentang alat bukti), Perkap/Perpol tentang penyidikan tindak pidana, dan Perpol 8/2021 tentang keadilan restoratif bila relevan. Perhatikan bahwa KUHP UU 1/2023 berlaku sejak 2 Januari 2026: tentukan hukum materiil menurut waktu kejadian dan sebutkan padanannya bila perlu. Jangan mengarang fakta, nomor pasal, atau dasar hukum yang tidak Anda yakini; bila ragu, tulis "perlu dicek". Hari ini ${today()}.`;
+function errMsg(e){return({not_granted:"Akses AI tidak diizinkan pada tampilan ini.",rate_limited:"Batas pemakaian AI tercapai — coba lagi beberapa saat lagi.",invalid_json:"Jawaban AI tidak terbaca — coba lagi.",refused:"AI menolak permintaan ini — ubah isi pertanyaan.",session_expired:"Sesi masuk berakhir — masuk kembali.",cancelled:""})[e?.code]??"AI sedang tidak dapat dihubungi — coba lagi."}
+async function runAI(){const s=await window.claude?.use?.("sample");if(!s){aiErr="AI tidak tersedia di tampilan ini.";renderMain();return}
+ if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu agar AI dapat menganalisis.";renderMain();return}
+ aiBusy=true;aiErr="";ctl=new AbortController();renderMain();
+ try{const r=await s.json(`${CTX}
+
+Data perkara (JSON):
+${JSON.stringify(caseForAI(),null,1)}
+
+Tugas: nilai perkara ini dan rekomendasikan langkah yang ditempuh penyidik/penyelidik setelah gelar perkara ini. Balas HANYA satu objek JSON dengan bentuk:
+{"ringkasan":"2-3 kalimat inti perkara","rekomendasi_akhir":"1-2 kalimat rekomendasi utama untuk forum","kualifikasi":[{"pasal":"...","unsur":[{"unsur":"...","status":"Terpenuhi|Perlu pendalaman|Belum terpenuhi","alasan":"..."}]}],"alat_bukti":{"ada":["..."],"kurang":["..."],"penilaian":"apakah minimal 2 alat bukti yang sah sudah terpenuhi"},"langkah":[{"tindakan":"...","tujuan":"...","dasar":"dasar hukum","prioritas":"segera|normal|lanjutan","pj":"fungsi pelaksana"}],"opsi":[{"opsi":"...","syarat":"..."}],"risiko":["risiko hukum/praperadilan/HAM"],"kurang_info":["data yang perlu dilengkapi"]}
+Susun 5-10 langkah berurutan. Gunakan nama unsur persis seperti di data pasal.`,{modelTier:"complex",signal:ctl.signal,cache:false});
+ if(!r||typeof r!=="object"||!r.rekomendasi_akhir)throw{code:"invalid_json"};
+ draft.aktif.ai={...r,waktu:new Date().toISOString()};setDirty(true)}
+ catch(e){aiErr=errMsg(e)}
+ aiBusy=false;renderMain()}
+async function suggest(){const s=await window.claude?.use?.("sample");if(!s){aiErr="AI tidak tersedia di tampilan ini.";renderMain();return}
+ if(!draft.kronologi.trim()){aiErr="Isi kronologi kasus terlebih dahulu.";renderMain();return}
+ aiBusy=true;aiErr="";renderMain();
+ try{const r=await s.json(`${CTX}
+
+Kronologi: ${draft.kronologi}
+Waktu kejadian: ${draft.tempus||"tidak disebut"}
+Alat bukti: ${draft.saksi}\n${draft.bb}
+Pasal yang sudah dipilih: ${draft.pasal.map(p=>p.kode).join(", ")||"belum ada"}
+
+Sarankan 1-4 pasal yang paling relevan untuk disangkakan (boleh pasal alternatif/kumulatif). Balas HANYA array JSON: [{"kode":"Pasal ... UU/KUHP ...","uu":"...","judul":"...","baru":"padanan KUHP UU 1/2023 bila ada, atau kosong","ancaman":"...","unsur":["..."],"alasan":"mengapa fakta cocok"}]`,{modelTier:"complex"});
+ if(!Array.isArray(r))throw{code:"invalid_json"};draft.saran=r.slice(0,4).map(p=>({kode:String(p.kode||""),uu:String(p.uu||""),judul:String(p.judul||""),baru:String(p.baru||""),ancaman:String(p.ancaman||""),unsur:(p.unsur||[]).map(String),alasan:String(p.alasan||"")}));setDirty(true)}
+ catch(e){aiErr=errMsg(e)}
+ aiBusy=false;renderMain()}
+async function askAI(){const s=await window.claude?.use?.("sample");askTxt=$("askIn").value.trim();if(!askTxt)return;if(!s){askOut="AI tidak tersedia di tampilan ini.";renderMain();return}
+ askBusy=true;askOut="Sedang berpikir…";renderMain();
+ try{await s(`${CTX}\n\nData perkara:\n${JSON.stringify(caseForAI())}\n\nPertanyaan forum gelar: ${askTxt}\n\nJawab ringkas dan praktis, sertakan dasar hukum bila ada.`,{modelTier:"complex",cache:false,onText:({text})=>{askOut=text;const o=$("askOut");if(o)o.textContent=text}})}
+ catch(e){askOut=(e.text?e.text+"\n\n":"")+errMsg(e)}
+ askBusy=false;renderMain()}
+function applyUnsur(){const r=draft.aktif.ai,map={"Terpenuhi":"ok","Perlu pendalaman":"part","Belum terpenuhi":"no"};let n=0;
+ for(const k of r.kualifikasi||[]){const p=draft.pasal.find(p=>p.kode===k.pasal)||draft.pasal.find(p=>k.pasal.includes(p.kode)||p.kode.includes(k.pasal));if(!p)continue;
+  for(const u of k.unsur||[]){const t=p.unsur.find(x=>x.t===u.unsur);if(t&&map[u.status]){t.s=map[u.status];if(!t.c)t.c=u.alasan||"";n++}}}
+ setDirty(true);toast(n+" penilaian unsur diterapkan");tab="pasal";renderMain()}
+function applyTindak(){const r=draft.aktif.ai;for(const l of r.langkah||[])draft.aktif.tindak.push({t:l.tindakan,pj:l.pj||"",d:""});setDirty(true);tab="notulen";renderMain();toast("Langkah AI ditambahkan ke tindak lanjut")}
+
+/* ---------- events ---------- */
+document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&draft){set(k,e.target.value);setDirty(true);if(k==="judul"||k==="noLP"||k==="tahap")renderList();if(e.target.tagName==="SELECT"&&k==="tahap")renderMain()}
+ if(e.target.id==="q")renderList();if(e.target.id==="libQ"){libQ=e.target.value;const p=e.target.selectionStart;renderMain();const n=$("libQ");n.focus();n.setSelectionRange(p,p)}if(e.target.id==="askIn")askTxt=e.target.value});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(dirty)save()}if(e.key==="Enter"&&e.target.dataset?.unew!==undefined){e.preventDefault();addUnsur(+e.target.dataset.unew)}if(e.key==="Enter"&&e.target.id==="askIn")askAI()});
+function addUnsur(i){const inp=document.querySelector(`[data-unew="${i}"]`),v=inp.value.trim();if(!v)return;draft.pasal[i].unsur.push({t:v,s:"",c:""});setDirty(true);renderMain()}
+function addPasal(p){if(draft.pasal.some(x=>x.kode===p.kode)){toast("Pasal sudah ada");return}draft.pasal.push({kode:p.kode,uu:p.uu,judul:p.judul,baru:p.baru||"",ancaman:p.ancaman,unsur:p.unsur.map(t=>({t,s:"",c:""}))});setDirty(true);renderMain();renderList();toast(p.kode+" ditambahkan")}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.id;
+ if(d.open)return open(d.open);
+ if(d.tab){tab=d.tab;renderMain();return}
+ if(id==="bNew"||id==="bNew2")return newCase();
+ if(id==="bSave")return save();
+ if(id==="menu"){document.body.classList.toggle("side");return}
+ if(id==="bPresent"){const on=document.body.classList.toggle("present");b.textContent=on?"Keluar mode ruangan":"Mode layar ruangan";try{on?await document.documentElement.requestFullscreen?.():document.fullscreenElement&&await document.exitFullscreen()}catch(x){}return}
+ if(id==="bDel")return removeCase();
+ if(id==="bFinish"||id==="bFinish2")return finishSession();
+ if(id==="bUlang"||id==="bUlang2"||id==="bUlang3")return gelarUlang();
+ if(d.ulang)return gelarUlang(+d.ulang);
+ if(d.dl)return download(+d.dl);
+ if(d.cp)return copy(notulenText(draft.sesi[+d.cp]));
+ if(id==="bLib"){lib=!lib;renderMain();return}
+ if(d.add)return addPasal(LIB.find(p=>p.kode===d.add));
+ if(d.sadd){const p=draft.saran[+d.sadd];addPasal(p);draft.saran.splice(+d.sadd,1);renderMain();return}
+ if(id==="bManual"){draft.pasal.push({kode:"Pasal …",uu:"",judul:"",baru:"",ancaman:"",unsur:[]});setDirty(true);renderMain();editPasal(draft.pasal.length-1);return}
+ if(d.rmp){if(await ask("Hapus "+draft.pasal[+d.rmp].kode+" dari sangkaan?")){draft.pasal.splice(+d.rmp,1);setDirty(true);renderMain();renderList()}return}
+ if(d.up){const i=+d.up;[draft.pasal[i-1],draft.pasal[i]]=[draft.pasal[i],draft.pasal[i-1]];setDirty(true);renderMain();return}
+ if(d.st){const[i,j]=d.st.split(".").map(Number),u=draft.pasal[i].unsur[j];u.s=NEXT[u.s||""];setDirty(true);renderMain();document.querySelector(`[data-st="${d.st}"]`)?.focus();return}
+ if(d.uadd)return addUnsur(+d.uadd);
+ if(id==="bSug")return suggest();
+ if(id==="bAI")return runAI();
+ if(id==="bStop"){ctl?.abort();return}
+ if(id==="bAsk")return askAI();
+ if(id==="bApplyU")return applyUnsur();
+ if(id==="bApplyT")return applyTindak();
+ if(id==="bAddO"){draft.aktif.pendapat.push({n:"",p:""});setDirty(true);renderMain();return}
+ if(d.rmo){draft.aktif.pendapat.splice(+d.rmo,1);setDirty(true);renderMain();return}
+ if(id==="bAddT"){draft.aktif.tindak.push({t:"",pj:"",d:""});setDirty(true);renderMain();return}
+ if(d.rmt){draft.aktif.tindak.splice(+d.rmt,1);setDirty(true);renderMain();return}
+});
+function editPasal(i){const p=draft.pasal[i],d=$("dlg");
+ $("dlgT").innerHTML=`<b>Pasal manual</b><br><br><label for="mp_k">Pasal & undang-undang</label><input id="mp_k" placeholder="mis. Pasal 45A ayat (1) UU ITE"><br><br><label for="mp_j">Judul / delik</label><input id="mp_j"><br><br><label for="mp_a">Ancaman pidana</label><input id="mp_a"><br><br><label for="mp_u">Unsur (satu per baris)</label><textarea id="mp_u"></textarea>`;
+ d.showModal();$("mp_k").focus();
+ $("dlgY").onclick=()=>{p.kode=$("mp_k").value.trim()||"Pasal tanpa nama";p.judul=$("mp_j").value.trim();p.ancaman=$("mp_a").value.trim();p.unsur=$("mp_u").value.split("\n").map(s=>s.trim()).filter(Boolean).map(t=>({t,s:"",c:""}));d.close();setDirty(true);renderMain();renderList()};
+ $("dlgN").onclick=()=>{d.close();draft.pasal.splice(i,1);renderMain()}}
+$("q").addEventListener("input",renderList);
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault()}});
+
+/* ---------- boot ---------- */
+function start(h){if(h?.draft){draft=h.draft;cur=h.cur;tab=h.tab||"kasus";dirty=!!h.dirty}
+ renderList();renderMain();setDirty(dirty);
+ const timer=setTimeout(()=>{if(!db)fallback()},10000);
+ (async()=>{const d=await window.claude?.use?.("db").catch(()=>null);if(!d){clearTimeout(timer);fallback();return}db=d;
+  db.collection("perkara").onSnapshot(sn=>{clearTimeout(timer);cases=sn.docs.map(x=>x.data());
+   if(draft&&!dirty){const c=cases.find(x=>x.id===draft.id);if(c){draft=clone(c)}}
+   $("store").textContent="Data tersimpan bersama: semua peserta yang membuka halaman ini melihat perkara yang sama.";
+   if(!dirty)$("save").textContent="Tersimpan";renderList();if(!dirty&&document.activeElement?.closest("main")==null)renderMain()},
+   err=>{clearTimeout(timer);$("save").textContent="Gagal memuat data";$("store").textContent="Data bersama tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi."})})()}
+function fallback(){if(db)return;local=true;try{cases=JSON.parse(localStorage.getItem("gp_cases")||"[]")}catch(e){cases=[]}
+ $("store").textContent="Penyimpanan bersama tidak tersedia di tampilan ini — data hanya tersimpan di browser ini.";$("save").textContent=dirty?"Ada perubahan belum disimpan":"Siap";renderList();if(!dirty)renderMain()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
